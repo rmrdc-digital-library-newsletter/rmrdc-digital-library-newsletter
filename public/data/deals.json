@@ -1,0 +1,143 @@
+[
+  {
+    "id": "natural-fibre-composite-panels",
+    "title": "Natural Fibre Composite Panels",
+    "sector": "Industrial Materials",
+    "hsCode": "4411.94",
+    "trlLevel": 6,
+    "matchScore": 96,
+    "status": "Fabricator Quoted",
+    "marketMacro": {
+      "materialName": "Kenaf, bagasse and sawdust fibres",
+      "depositStates": ["Ogun", "Cross River"],
+      "annualImportGapNgn": 14200000000,
+      "benchmarkPrice": "₦48,000–₦62,000/m³"
+    },
+    "financials": {
+      "pilotCapexNgn": 28500000,
+      "estimatedPaybackMonths": 18,
+      "projectedGrossMarginPercent": 38,
+      "targetRaiseNgn": 35000000
+    },
+    "leanCanvas": {
+      "problem": "Costly imported fibreboard raises construction and furniture input costs.",
+      "solution": "Pilot process converting Nigerian natural fibres into certified composite panels.",
+      "uniqueValueProp": "Local feedstock panels with consistent density and lower delivered cost.",
+      "unfairAdvantage": "RMRDC process know-how and verified feedstock partnerships.",
+      "customerSegments": "Furniture makers, modular builders, OEMs and public procurement.",
+      "keyMetrics": "Daily output, panel yield, reject rate and gross margin.",
+      "channels": "Industry associations, direct enterprise sales and RMRDC trade briefings.",
+      "costStructure": "Fibre processing, resin, labour, energy and panel finishing.",
+      "revenueStreams": "Panel sales, toll processing and custom panel licensing."
+    },
+    "fabrication": {
+      "fabricatorName": "Apex Engineering Works Ltd",
+      "equipmentList": ["Automated fibre dryer", "Chipping and blending system", "Hot press", "Trimming and sanding line"],
+      "buildTimelineWeeks": 16,
+      "powerRequirementKw": 145,
+      "capexQuoteNgn": 28500000,
+      "quoteVerified": true
+    },
+    "technicalSpecs": {
+      "purityOrGrade": "ISO-aligned furniture-grade panel; density 650–720 kg/m³",
+      "feedstockCapacityPerDay": "8 tonnes/day",
+      "ipStatus": "Patented process with RMRDC licence pathway",
+      "researchLead": "Dr. Amina Bello",
+      "dueDiligenceDocs": ["Lab Assay Report", "Patent/IP Certificate", "Off-taker LOI"]
+    }
+  },
+  {
+    "id": "pharmaceutical-kaolin-beneficiation",
+    "title": "Pharmaceutical-Grade Kaolin Beneficiation Plant",
+    "sector": "Solid Minerals",
+    "hsCode": "2507.00",
+    "trlLevel": 6,
+    "matchScore": 92,
+    "status": "Fabricator Quoted",
+    "marketMacro": {
+      "materialName": "Beneficiated pharmaceutical kaolin",
+      "depositStates": ["Bauchi", "Katsina", "Ogun"],
+      "annualImportGapNgn": 22800000000,
+      "benchmarkPrice": "₦185,000–₦240,000/tonne"
+    },
+    "financials": {
+      "pilotCapexNgn": 42000000,
+      "estimatedPaybackMonths": 24,
+      "projectedGrossMarginPercent": 42,
+      "targetRaiseNgn": 52000000
+    },
+    "leanCanvas": {
+      "problem": "Nigerian pharmaceutical and coating buyers depend on imported refined kaolin.",
+      "solution": "Modular beneficiation line for washing, magnetic separation and fine classification.",
+      "uniqueValueProp": "Consistent purity from Nigerian deposits with local quality validation.",
+      "unfairAdvantage": "RMRDC assay capability and deposit-to-application research.",
+      "customerSegments": "Pharmaceutical, ceramics, coatings and polymer manufacturers.",
+      "keyMetrics": "Al₂O₃ grade, yield, impurity levels and batch acceptance.",
+      "channels": "Technical sales, distributor partnerships and buyer trials.",
+      "costStructure": "Mining, hauling, processing, laboratory control and packaging.",
+      "revenueStreams": "Kaolin product sales, contract beneficiation and technical licensing."
+    },
+    "fabrication": {
+      "fabricatorName": "North-Central Process Systems",
+      "equipmentList": ["Attrition scrubber", "Hydrocyclones", "Magnetic separator", "Filter press", "Rotary dryer"],
+      "buildTimelineWeeks": 20,
+      "powerRequirementKw": 220,
+      "capexQuoteNgn": 42000000,
+      "quoteVerified": true
+    },
+    "technicalSpecs": {
+      "purityOrGrade": "≥92% kaolinite; Fe₂O₃ ≤0.8%; 325 mesh",
+      "feedstockCapacityPerDay": "12 tonnes/day",
+      "ipStatus": "RMRDC process dossier; patent review in progress",
+      "researchLead": "Prof. Musa Ibrahim",
+      "dueDiligenceDocs": ["Lab Assay Report", "Patent/IP Certificate", "Off-taker LOI"]
+    }
+  },
+  {
+    "id": "cassava-starch-pilot-line",
+    "title": "Industrial High-Fructose & Native Cassava Starch Pilot Line",
+    "sector": "Agro-Processing",
+    "hsCode": "1108.14",
+    "trlLevel": 7,
+    "matchScore": 94,
+    "status": "Fabricator Quoted",
+    "marketMacro": {
+      "materialName": "Cassava native starch and high-fructose syrup feedstock",
+      "depositStates": ["Benue", "Kogi", "Oyo"],
+      "annualImportGapNgn": 31500000000,
+      "benchmarkPrice": "₦420,000–₦510,000/tonne"
+    },
+    "financials": {
+      "pilotCapexNgn": 35000000,
+      "estimatedPaybackMonths": 20,
+      "projectedGrossMarginPercent": 40,
+      "targetRaiseNgn": 45000000
+    },
+    "leanCanvas": {
+      "problem": "Food, pharmaceutical and industrial users rely on imported starch and syrup.",
+      "solution": "Integrated pilot line for wet milling, separation, refining and syrup conversion.",
+      "uniqueValueProp": "Flexible output of native starch and high-fructose syrup from local cassava.",
+      "unfairAdvantage": "Optimised Nigerian cassava process parameters and researcher network.",
+      "customerSegments": "Food processors, beverage makers, pharma, adhesives and textile users.",
+      "keyMetrics": "Starch recovery, syrup solids, conversion yield and downtime.",
+      "channels": "Off-taker agreements, processors associations and industrial distributor networks.",
+      "costStructure": "Fresh roots, enzymes, utilities, packaging and quality assurance.",
+      "revenueStreams": "Native starch, fructose syrup, by-product feed and toll processing."
+    },
+    "fabrication": {
+      "fabricatorName": "Greenline Agro-Industrial Fabricators",
+      "equipmentList": ["Washer and rasper", "Centrifugal separators", "Plate heat exchangers", "Evaporator", "Packaging unit"],
+      "buildTimelineWeeks": 18,
+      "powerRequirementKw": 185,
+      "capexQuoteNgn": 35000000,
+      "quoteVerified": true
+    },
+    "technicalSpecs": {
+      "purityOrGrade": "Food-grade starch ≥99.5%; syrup 42–55 DE",
+      "feedstockCapacityPerDay": "15 tonnes roots/day",
+      "ipStatus": "RMRDC patented conversion process; licence available",
+      "researchLead": "Dr. Ngozi Okafor",
+      "dueDiligenceDocs": ["Lab Assay Report", "Patent/IP Certificate", "Off-taker LOI"]
+    }
+  }
+]

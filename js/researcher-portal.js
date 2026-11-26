@@ -68,6 +68,26 @@
     channel = window.db.channel(`researcher-workspace-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'technology_opportunities', filter: `created_by=eq.${user.id}` }, () => loadData().catch(console.warn)).subscribe();
   }
 
+  let wizardStep = 1;
+  const wizardNext = document.getElementById('wizardNext');
+  const wizardBack = document.getElementById('wizardBack');
+  const submitButton = document.getElementById('submitTechnology');
+  function showWizardStep(step) {
+    wizardStep = step;
+    form.querySelectorAll('.wizard-step').forEach(panel => { panel.hidden = Number(panel.dataset.step) !== step; });
+    form.querySelectorAll('.wizard-progress span').forEach((label, index) => label.classList.toggle('active', index + 1 === step));
+    wizardBack.hidden = step === 1;
+    wizardNext.hidden = step === 3;
+    submitButton.hidden = step !== 3;
+  }
+  wizardNext?.addEventListener('click', () => {
+    const current = form.querySelector(`.wizard-step[data-step="${wizardStep}"]`);
+    if (![...current.querySelectorAll('[required]')].every(field => field.reportValidity())) return;
+    showWizardStep(Math.min(3, wizardStep + 1));
+  });
+  wizardBack?.addEventListener('click', () => showWizardStep(Math.max(1, wizardStep - 1)));
+  showWizardStep(1);
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const submit = document.getElementById('submitTechnology');
@@ -75,7 +95,37 @@
     showMessage('Submitting for RMRDC review...');
     try {
       const data = Object.fromEntries(new FormData(form));
-      const { error } = await window.db.from('technology_opportunities').insert({ ...data, trl: data.trl ? Number(data.trl) : null, raw_materials: String(data.raw_materials || '').split(',').map(item => item.trim()).filter(Boolean), created_by: userId, visibility: 'under_review' });
+      const leanCanvas = {
+        problem: data.lean_problem,
+        solution: data.lean_solution,
+        uniqueValueProp: data.lean_unique_value_prop,
+        unfairAdvantage: data.lean_unfair_advantage,
+        customerSegments: data.lean_customer_segments,
+        keyMetrics: data.lean_key_metrics,
+        channels: data.lean_channels,
+        costStructure: data.lean_cost_structure,
+        revenueStreams: data.lean_revenue_streams
+      };
+      const dealEngineRecord = {
+        hsCode: data.hs_code,
+        marketMacro: { depositStates: String(data.deposit_states || '').split(',').map(item => item.trim()).filter(Boolean), annualImportGapNgn: Number(data.import_gap || 0) },
+        financials: { pilotCapexNgn: Number(data.pilot_capex || 0), targetRaiseNgn: Number(data.target_raise || 0), estimatedPaybackMonths: Number(data.payback_months || 0), projectedGrossMarginPercent: Number(data.gross_margin || 0) },
+        leanCanvas,
+        technicalSpecs: { purityOrGrade: data.purity_grade, feedstockCapacityPerDay: data.feedstock_capacity, dueDiligenceDocs: String(data.due_diligence_docs || '').split(',').map(item => item.trim()).filter(Boolean) }
+      };
+      const payload = {
+        title: data.title,
+        sector: data.sector,
+        trl: data.trl ? Number(data.trl) : null,
+        researcher_name: data.researcher_name,
+        problem_addressed: data.problem_addressed,
+        short_summary: data.short_summary,
+        raw_materials: String(data.raw_materials || '').split(',').map(item => item.trim()).filter(Boolean),
+        supporting_documents: [dealEngineRecord],
+        created_by: userId,
+        visibility: 'under_review'
+      };
+      const { error } = await window.db.from('technology_opportunities').insert(payload);
       if (error) throw error;
       form.reset();
       showMessage('Technology submitted for RMRDC review.');

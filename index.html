@@ -15,6 +15,7 @@
   <meta name="theme-color" content="#0f5a2d"/>
   <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="stylesheet" href="css/research-to-industry.css"/>  <link rel="stylesheet" href="css/layout-uniformity.css">
+<link rel="stylesheet" href="css/deal-engine.css"/>
   <link rel="stylesheet" href="css/scroll-reveal.css">
 </head>
 <body>
@@ -71,12 +72,27 @@
   </div>
 </section>
 
-<section class="ri-kpis">
-  <div class="container ri-kpi-grid">
-    <div><strong id="kpiPublications">0</strong><span>Research Outputs</span></div>
-    <div><strong id="kpiReaders">0</strong><span>Registered Users</span></div>
-    <div><strong id="kpiDownloads">0</strong><span>Research Downloads</span></div>
-    <div><strong id="kpiMostRead">0</strong><span>Most Accessed Output</span></div>
+<section class="deal-pipeline-section" aria-label="RMRDC commercialization pipeline">
+  <div class="container">
+    <div class="deal-pipeline-strip">
+      <div class="pipeline-intro"><span>Commercialization Pipeline</span><strong>NISSRAMP &amp; RMRDC</strong></div>
+      <div class="pipeline-stage"><strong>Discover</strong><small>Market evidence</small></div>
+      <div class="pipeline-stage"><strong>Assess</strong><small>TRL &amp; fit</small></div>
+      <div class="pipeline-stage"><strong>Fabricate</strong><small>Verified quotes</small></div>
+      <div class="pipeline-stage"><strong>Scale</strong><small>Investment ready</small></div>
+      <div class="deal-metric"><small>Active pilot deals</small><strong>3</strong></div>
+      <div class="deal-metric"><small>Verified CapEx</small><strong>₦105.5M</strong></div>
+    </div>
+  </div>
+</section>
+
+<section class="deal-section" id="deal-engine">
+  <div class="container">
+    <div class="deal-section-head">
+      <div><p class="section-tag">Investment-ready deal engine</p><h2>RMRDC Pilot Deal Opportunities</h2></div>
+      <p>Validated Nigerian technologies with NISSRAMP market context, financial snapshots and verified fabrication pathways.</p>
+    </div>
+    <div class="deals-grid" data-deals-grid></div>
   </div>
 </section>
 
@@ -176,7 +192,7 @@
       <div class="toolbar-meta"><p id="resultsText">Loading research outputs...</p><button class="link-button" id="clearFilters" type="button">Clear filters</button></div>
     </section>
     <div class="knowledge-collection-label"><strong id="fullResultsCount">20 publications found</strong><span>Full research output shelf</span></div>
-    <section><div id="emptyState" class="empty-state hidden card"><h3>No research outputs found</h3><p>Try adjusting your search or filters.</p></div><div id="grid" class="publication-grid"></div></section>
+    <section><div id="emptyState" class="empty-state hidden card"><h3>No matching research outputs</h3><p>Try adjusting your search or filters.</p></div><div id="grid" class="publication-grid"></div></section>
   </div>
 </section>
 
@@ -198,6 +214,6 @@
 <script src="js/kpis.js"></script>
 <script src="js/popular-covers.js"></script>
 <script src="js/intelligence-demo.js"></script>
-<script src="js/subscription-ui.js"></script><script src="js/research-to-industry.js"></script><script src="js/landing-hero.js"></script>  <script src="js/scroll-reveal.js"></script>
+<script src="js/subscription-ui.js"></script><script src="js/research-to-industry.js"></script><script src="js/deal-engine.js"></script><script src="js/landing-hero.js"></script>  <script src="js/scroll-reveal.js"></script>
 </body>
 </html>
