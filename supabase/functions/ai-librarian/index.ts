@@ -29,7 +29,7 @@ function safeSources(rows: Array<Record<string, any>>) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 6).map(row => ({
+  }).slice(0, 4).map(row => ({
     publication_id: row.publication_id,
     title: row.title,
     author: row.authors,
@@ -64,6 +64,7 @@ Deno.serve(async req => {
   let queryEmbedding: number[] | null = null;
   const embeddingAbort = new AbortController();
   const embeddingTimeout = setTimeout(() => embeddingAbort.abort(), 3000);
+  let generationFailure = "";
   try {
     queryEmbedding = await generateEmbedding(question, embeddingAbort.signal);
   } catch (error) {
@@ -96,7 +97,7 @@ Deno.serve(async req => {
     }, new Map<string, Record<string, any>>());
   const selected = [...candidates.values()]
     .sort((a, b) => Number(b.relevance || 0) - Number(a.relevance || 0))
-    .slice(0, 6);
+    .slice(0, 4);
   const sources = safeSources(selected);
   if (!selected.length) {
     return json(req, {
@@ -108,8 +109,8 @@ Deno.serve(async req => {
 
   const numberedEvidence = selected.map((row, index) => {
     const page = row.page_number ? `, page ${row.page_number}` : ", Research Intelligence Profile";
-    return `[S${index + 1}] ${row.title || "Untitled publication"} — ${row.authors || "RMRDC"} (${row.year || "n.d."})${page}\n${clean(row.content, 1800)}`;
-  }).join("\n\n").slice(0, 12000);
+    return `[S${index + 1}] ${row.title || "Untitled publication"} — ${row.authors || "RMRDC"} (${row.year || "n.d."})${page}\n${clean(row.content, 1000)}`;
+  }).join("\n\n").slice(0, 6000);
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (!geminiKey) {
@@ -121,7 +122,12 @@ Deno.serve(async req => {
     });
   }
 
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+  let model = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  if (model === "gemini-3.5-flash") {
+    console.warn("Configured Gemini model is unavailable; using gemini-3.5-flash-lite.");
+    model = "gemini-3.5-flash-lite";
+  }
+  const fallbackModel = model === "gemini-3.5-flash-lite" ? null : "gemini-3.5-flash-lite";
   const prompt = `You are a sharp, practical research analyst for RMRDC. Answer the user's actual question directly, using only the evidence provided.
 
 Style: sound natural and specific, like a helpful expert; lead with the answer, not a generic introduction. Be concise: usually 2–5 sentences or up to 4 short bullets. Expand only when the user explicitly asks for detail. Avoid repetition, filler, generic advice, and long conclusions. Use plain text with simple Markdown only when useful.
@@ -137,15 +143,16 @@ RETRIEVED RMRDC EVIDENCE:
 ${numberedEvidence}`;
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
+    const requestModel = (modelName: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.25,
-          maxOutputTokens: 700,
+          maxOutputTokens: 1200,
+          ...(modelName.startsWith("gemini-2.5-") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           responseMimeType: "application/json",
           responseSchema: {
             type: "OBJECT",
@@ -155,19 +162,66 @@ ${numberedEvidence}`;
         }
       })
     });
-    if (!response.ok) throw new Error(`Gemini returned ${response.status}.`);
-    const result = await response.json();
+    let response: Response;
+    let retried = false;
+    try {
+      response = await requestModel(model);
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== "TimeoutError") throw error;
+      const retryModel = fallbackModel || model;
+      console.warn(`Gemini model ${model} timed out; retrying with ${retryModel}.`);
+      model = retryModel;
+      retried = true;
+      response = await requestModel(model);
+    }
+    if ((response.status === 429 || response.status === 503) && !retried) {
+      const failedModel = model;
+      const providerError = await response.json().catch(() => null);
+      const retryModel = fallbackModel || model;
+      console.warn(`Gemini model ${failedModel} returned ${response.status}; retrying with ${retryModel}.`, clean(providerError?.error?.message, 300));
+      model = retryModel;
+      response = await requestModel(model);
+    }
+    if (!response.ok) {
+      generationFailure = `provider_http_${response.status}`;
+      const providerError = await response.json().catch(() => null);
+      console.error("Gemini generation failed:", response.status, clean(providerError?.error?.message, 300) || "No provider detail.");
+      throw new Error(`Gemini returned ${response.status}.`);
+    }
+    let result: Record<string, any>;
+    try {
+      result = await response.json();
+    } catch (error) {
+      generationFailure = "invalid_provider_json";
+      throw error;
+    }
     const responseText = result?.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
+      ?.filter((part: { thought?: boolean }) => !part.thought)
+      .map((part: { text?: string }) => part.text || "")
       .join("")
       .trim();
-    if (!responseText) throw new Error("Gemini returned an empty answer.");
-    const parsed = JSON.parse(responseText.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    if (!responseText) {
+      generationFailure = "empty_model_response";
+      throw new Error("Gemini returned an empty answer.");
+    }
+    let parsed: { answer?: unknown };
+    try {
+      parsed = JSON.parse(responseText.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    } catch (error) {
+      generationFailure = "invalid_model_json";
+      throw error;
+    }
     const answer = clean(parsed.answer, 10000);
-    if (!answer) throw new Error("Gemini returned an empty answer.");
+    if (!answer) {
+      generationFailure = "empty_answer_field";
+      throw new Error("Gemini returned an empty answer.");
+    }
     return json(req, { answer, sources, evidenceFound: true });
   } catch (error) {
-    console.error("Grounded RMRDC answer generation failed:", error);
+    if (!generationFailure) {
+      generationFailure = error instanceof Error ? `runtime_${error.name}` : "runtime_unknown";
+    }
+    console.error("Grounded RMRDC answer generation failed:", generationFailure, error);
     return json(req, {
       answer: "The AI response could not be generated. The retrieved RMRDC publications are available in the sources below.",
       sources,

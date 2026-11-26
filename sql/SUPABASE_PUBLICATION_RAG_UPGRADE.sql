@@ -69,12 +69,16 @@ create index if not exists publication_embeddings_embedding_idx
 create index if not exists publication_chunks_publication_page_idx
   on public.publication_chunks(publication_id, page_number, chunk_index);
 create index if not exists publications_research_fields_search_idx
-  on public.publications using gin (to_tsvector('simple', concat_ws(' ',
-    title, authors, type, year::text, isbn, doi, abstract,
-    array_to_string(research_areas, ' '), research_significance, key_findings,
-    methodology, data_resources, research_gaps, research_implications,
-    context_geography, array_to_string(keywords, ' '), limitations, recommended_for
-  )));
+  on public.publications using gin (to_tsvector(
+    'simple'::regconfig,
+    coalesce(title, '') || ' ' || coalesce(authors, '') || ' ' || coalesce(type, '') || ' ' ||
+    coalesce(year::text, '') || ' ' || coalesce(isbn, '') || ' ' || coalesce(doi, '') || ' ' ||
+    coalesce(abstract, '') || ' ' || coalesce(research_significance, '') || ' ' ||
+    coalesce(key_findings, '') || ' ' || coalesce(methodology, '') || ' ' ||
+    coalesce(data_resources, '') || ' ' || coalesce(research_gaps, '') || ' ' ||
+    coalesce(research_implications, '') || ' ' || coalesce(context_geography, '') || ' ' ||
+    coalesce(limitations, '') || ' ' || coalesce(recommended_for, '')
+  ));
 
 alter table public.publication_indexing_status enable row level security;
 alter table public.publication_chunk_embeddings enable row level security;
@@ -157,6 +161,7 @@ create policy "staff manage publication chunk embeddings"
 -- those raw vectors directly through the public REST API.
 drop policy if exists "public read publication embeddings" on public.publication_embeddings;
 drop policy if exists "service manage publication embeddings" on public.publication_embeddings;
+drop policy if exists "staff read publication embeddings" on public.publication_embeddings;
 drop policy if exists "staff manage publication embeddings" on public.publication_embeddings;
 create policy "staff read publication embeddings"
   on public.publication_embeddings for select to authenticated
@@ -335,9 +340,27 @@ security definer
 set search_path = public, extensions
 as $$
   with query_data as (
-    select
-      nullif(trim(p_query), '') as query_text,
-      websearch_to_tsquery('simple', coalesce(nullif(trim(p_query), ''), '')) as query_terms
+    select q.query_text,
+           websearch_to_tsquery('simple', coalesce(q.query_text, '')) as query_terms,
+           websearch_to_tsquery('simple', keywords.keyword_query) as query_or_terms
+    from (select nullif(trim(p_query), '') as query_text) q
+    cross join lateral (
+      select string_agg(term, ' OR ' order by term) as keyword_query
+      from (
+        select distinct lower(token) as term
+        from regexp_split_to_table(coalesce(q.query_text, ''), '[^[:alnum:]]+') as tokens(token)
+        where length(token) > 2
+          and lower(token) not in (
+            'what', 'does', 'did', 'the', 'and', 'for', 'with', 'from', 'about',
+            'how', 'why', 'who', 'when', 'where', 'which', 'that', 'this', 'these',
+            'those', 'are', 'was', 'were', 'is', 'can', 'could', 'would', 'should',
+            'please', 'tell', 'give', 'show', 'explain', 'summarize', 'summary',
+            'say', 'says', 'said', 'based', 'into', 'their', 'there', 'they', 'them'
+          )
+        order by term
+        limit 16
+      ) meaningful_terms
+    ) keywords
   ),
   semantic_chunk_candidates as (
     select ce.chunk_id,
@@ -378,6 +401,7 @@ as $$
       (
         coalesce(sc.similarity, 0::real) * 0.65
         + ts_rank_cd(to_tsvector('simple', c.content), q.query_terms) * 0.25
+        + ts_rank_cd(to_tsvector('simple', c.content), q.query_or_terms) * 0.10
         + case when c.content ilike '%' || q.query_text || '%' then 0.10 else 0 end
         + case
             when q.query_text ~* '(gap|unanswered|future research)' and p.research_gaps is not null then 0.12
@@ -399,6 +423,7 @@ as $$
       )
       and (
         to_tsvector('simple', c.content) @@ q.query_terms
+        or to_tsvector('simple', c.content) @@ q.query_or_terms
         or c.content ilike '%' || q.query_text || '%'
         or sc.chunk_id is not null
       )
@@ -417,6 +442,7 @@ as $$
       (
         coalesce(sc.similarity, 0::real) * 0.65
         + ts_rank_cd(to_tsvector('simple', pe.content_text), q.query_terms) * 0.25
+        + ts_rank_cd(to_tsvector('simple', pe.content_text), q.query_or_terms) * 0.10
         + case when pe.content_text ilike '%' || q.query_text || '%' then 0.10 else 0 end
         + case
             when q.query_text ~* '(gap|unanswered|future research)' and p.research_gaps is not null then 0.12
@@ -434,6 +460,7 @@ as $$
     where q.query_text is not null
       and (
         to_tsvector('simple', pe.content_text) @@ q.query_terms
+        or to_tsvector('simple', pe.content_text) @@ q.query_or_terms
         or pe.content_text ilike '%' || q.query_text || '%'
         or sc.publication_id is not null
       )
