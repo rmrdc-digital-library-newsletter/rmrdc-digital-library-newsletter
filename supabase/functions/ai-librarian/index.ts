@@ -29,7 +29,7 @@ function safeSources(rows: Array<Record<string, any>>) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 10).map(row => ({
+  }).slice(0, 6).map(row => ({
     publication_id: row.publication_id,
     title: row.title,
     author: row.authors,
@@ -56,25 +56,47 @@ Deno.serve(async req => {
   if (!question) return json(req, { error: "Enter a research question." }, 400);
 
   const client = createClient(supabaseUrl, anonKey);
+  const lexicalSearch = client.rpc("search_publication_evidence", {
+    p_query: question,
+    p_query_embedding: null,
+    p_match_count: 12
+  });
   let queryEmbedding: number[] | null = null;
+  const embeddingAbort = new AbortController();
+  const embeddingTimeout = setTimeout(() => embeddingAbort.abort(), 3000);
   try {
-    queryEmbedding = await generateEmbedding(question);
+    queryEmbedding = await generateEmbedding(question, embeddingAbort.signal);
   } catch (error) {
-    console.warn("Semantic query embedding unavailable; using hybrid full-text matching:", error);
+    console.warn("Semantic query embedding unavailable; using full-text matches:", error);
+  } finally {
+    clearTimeout(embeddingTimeout);
   }
 
-  const { data: evidence, error: searchError } = await client.rpc("search_publication_evidence", {
-    p_query: question,
-    p_query_embedding: queryEmbedding ? JSON.stringify(queryEmbedding) : null,
-    p_match_count: 30
-  });
-  if (searchError) {
-    console.error("Publication evidence retrieval failed:", searchError);
+  const semanticSearch = queryEmbedding
+    ? client.rpc("search_publication_evidence", {
+        p_query: question,
+        p_query_embedding: JSON.stringify(queryEmbedding),
+        p_match_count: 12
+      })
+    : Promise.resolve(null);
+  const [lexicalResult, semanticResult] = await Promise.all([lexicalSearch, semanticSearch]);
+  if (lexicalResult.error && (!semanticResult || semanticResult.error)) {
+    console.error("Publication evidence retrieval failed:", lexicalResult.error, semanticResult?.error);
     return json(req, { error: "Publication search is temporarily unavailable." }, 502);
   }
 
-  const candidates = (evidence || []) as Array<Record<string, any>>;
-  const selected = candidates.slice(0, 10);
+  const lexicalEvidence = (lexicalResult.data || []) as Array<Record<string, any>>;
+  const semanticEvidence = (semanticResult?.data || []) as Array<Record<string, any>>;
+  const candidates = [...lexicalEvidence, ...semanticEvidence]
+    .reduce((unique, row) => {
+      const key = `${row.publication_id}:${row.page_number ?? "profile"}`;
+      const existing = unique.get(key);
+      if (!existing || Number(row.relevance || 0) > Number(existing.relevance || 0)) unique.set(key, row);
+      return unique;
+    }, new Map<string, Record<string, any>>());
+  const selected = [...candidates.values()]
+    .sort((a, b) => Number(b.relevance || 0) - Number(a.relevance || 0))
+    .slice(0, 6);
   const sources = safeSources(selected);
   if (!selected.length) {
     return json(req, {
@@ -86,8 +108,8 @@ Deno.serve(async req => {
 
   const numberedEvidence = selected.map((row, index) => {
     const page = row.page_number ? `, page ${row.page_number}` : ", Research Intelligence Profile";
-    return `[S${index + 1}] ${row.title || "Untitled publication"} — ${row.authors || "RMRDC"} (${row.year || "n.d."})${page}\n${clean(row.content, 5000)}`;
-  }).join("\n\n").slice(0, 42000);
+    return `[S${index + 1}] ${row.title || "Untitled publication"} — ${row.authors || "RMRDC"} (${row.year || "n.d."})${page}\n${clean(row.content, 1800)}`;
+  }).join("\n\n").slice(0, 12000);
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (!geminiKey) {
@@ -100,28 +122,30 @@ Deno.serve(async req => {
   }
 
   const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-  const prompt = `You are the RMRDC Research Assistant for the Raw Materials Research and Development Council Current Awareness Service.
+  const prompt = `You are a sharp, practical research analyst for RMRDC. Answer the user's actual question directly, using only the evidence provided.
 
-Answer the user's question using only the retrieved RMRDC evidence. Do not invent findings, statistics, technologies, methods, policy claims, or publication details. Distinguish documented facts from concise summaries. If the sources do not support an answer, say that the available RMRDC knowledge base does not provide enough information. Cite every substantive publication-derived claim with one or more source IDs exactly like [S1]. Do not cite a source ID that is not included below. Page numbers are supplied for full-text evidence; profile evidence has no page number.
+Style: sound natural and specific, like a helpful expert; lead with the answer, not a generic introduction. Be concise: usually 2–5 sentences or up to 4 short bullets. Expand only when the user explicitly asks for detail. Avoid repetition, filler, generic advice, and long conclusions. Use plain text with simple Markdown only when useful.
 
-Return JSON with one string property named answer. Do not include prompts, secrets, or extra properties.
+Accuracy: do not infer facts absent from the evidence or make up statistics. Clearly say when evidence is incomplete, and identify what is and is not supported. Cite each substantive claim with the supplied source ID, e.g. [S1]. Never create a citation. If the evidence does not answer the question, say so briefly and suggest one precise search direction.
 
-User question:
+Return valid JSON with exactly one string property named "answer".
+
+USER QUESTION:
 ${question}
 
-Retrieved RMRDC evidence:
+RETRIEVED RMRDC EVIDENCE:
 ${numberedEvidence}`;
 
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(50000),
+      signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 1600,
+          temperature: 0.25,
+          maxOutputTokens: 700,
           responseMimeType: "application/json",
           responseSchema: {
             type: "OBJECT",

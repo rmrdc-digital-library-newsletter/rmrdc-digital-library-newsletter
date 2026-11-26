@@ -43,7 +43,7 @@ function normalizeVectors(output: unknown, inputCount: number): number[][] {
   throw new Error("Embedding provider returned an unsupported response.");
 }
 
-export async function generateEmbeddings(texts: string[]): Promise<number[][]> {
+export async function generateEmbeddings(texts: string[], signal?: AbortSignal): Promise<number[][]> {
   if (!texts.length) return [];
   const key = Deno.env.get("HUGGINGFACE_API_KEY");
   if (!key) throw new Error("HUGGINGFACE_API_KEY is not configured.");
@@ -52,7 +52,7 @@ export async function generateEmbeddings(texts: string[]): Promise<number[][]> {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ inputs: texts }),
-    signal: AbortSignal.timeout(45000)
+    signal: signal || AbortSignal.timeout(45000)
   });
   if (!response.ok) throw new Error(`Embedding provider returned ${response.status}.`);
 
@@ -66,7 +66,7 @@ export async function generateEmbeddings(texts: string[]): Promise<number[][]> {
   return vectors;
 }
 
-export async function generateEmbedding(text: string): Promise<number[]> {
-  const [vector] = await generateEmbeddings([text]);
+export async function generateEmbedding(text: string, signal?: AbortSignal): Promise<number[]> {
+  const [vector] = await generateEmbeddings([text], signal);
   return vector;
 }
