@@ -19,8 +19,12 @@
         <h1>Technology Opportunities</h1>
         <p>Review, approve and submit investable technologies to selected investors.</p>
       </div>
-      <button class="primary-btn" id="newBtn">＋ New opportunity</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="outline-btn" id="importStaticCatalogueBtn" type="button">Import static catalogue</button>
+        <button class="primary-btn" id="newBtn">＋ New opportunity</button>
+      </div>
     </div>
+    <p id="staticCatalogueImportStatus" class="muted" role="status" aria-live="polite"></p>
     <section class="v3-card" style="margin-top:18px">
       <table class="workflow-table">
         <thead><tr><th>Opportunity</th><th>Sector</th><th>TRL</th><th>Status</th><th>Action</th></tr></thead>
@@ -60,6 +64,8 @@
   <script src="../js/config.js"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="../js/research-to-industry.js"></script>
+  <script src="../js/rmrdc-assets.js"></script>
+  <script src="../js/admin-static-catalogue-import.js"></script>
   <script>
     const rows = document.getElementById('rows');
     const requests = document.getElementById('requests');
@@ -117,6 +123,7 @@
       }
 
       await load();
+      window.addEventListener('rmrdc:technology-opportunities-imported', load);
       input('newBtn').addEventListener('click', () => modal.classList.remove('hidden'));
       input('cancelBtn').addEventListener('click', () => modal.classList.add('hidden'));
       form.addEventListener('submit', async event => {

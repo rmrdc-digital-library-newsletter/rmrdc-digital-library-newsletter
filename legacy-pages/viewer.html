@@ -38,6 +38,25 @@
   </header>
 
   <main class="container viewer-layout viewer-layout-wide">
+    <section id="paymentReceipt" class="payment-receipt hidden" aria-labelledby="paymentReceiptTitle" aria-live="polite">
+      <div class="payment-receipt-card card">
+        <p class="payment-receipt-status"><span aria-hidden="true">✓</span> Payment successful</p>
+        <h2 id="paymentReceiptTitle">Your receipt</h2>
+        <p class="muted">Your payment has been verified. Keep this receipt for your records.</p>
+        <dl class="payment-receipt-details">
+          <div><dt>Publication</dt><dd id="receiptPublication"></dd></div>
+          <div><dt>Amount paid</dt><dd id="receiptAmount"></dd></div>
+          <div><dt>Paid by</dt><dd id="receiptEmail"></dd></div>
+          <div><dt>Payment date</dt><dd id="receiptPaidAt"></dd></div>
+          <div><dt>Receipt reference</dt><dd id="receiptReference"></dd></div>
+          <div><dt>Payment provider</dt><dd>Paystack</dd></div>
+        </dl>
+        <div class="payment-receipt-actions">
+          <button id="printReceipt" class="btn btn-secondary" type="button">Print / Save as PDF</button>
+          <a class="btn btn-primary" href="#publicationViewer">Continue to publication</a>
+        </div>
+      </div>
+    </section>
     <aside class="viewer-sidebar card">
       <img id="detailCover" class="detail-cover" alt="Publication cover" />
       <span id="detailType" class="pill"></span>
@@ -71,7 +90,7 @@
       </form>
     </aside>
 
-    <section class="viewer-main card viewer-main-fill flipbook-viewer-card">
+    <section id="publicationViewer" class="viewer-main card viewer-main-fill flipbook-viewer-card">
       <div class="viewer-toolbar viewer-toolbar-wrap flipbook-toolbar">
         <div>
           <h3>Document View</h3>

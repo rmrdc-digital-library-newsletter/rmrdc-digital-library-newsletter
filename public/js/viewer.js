@@ -93,6 +93,13 @@ const refs = {
   purchaseEmail: document.getElementById('purchaseEmail'),
   purchaseButton: document.getElementById('purchaseButton'),
   purchaseMessage: document.getElementById('purchaseMessage'),
+  paymentReceipt: document.getElementById('paymentReceipt'),
+  receiptPublication: document.getElementById('receiptPublication'),
+  receiptAmount: document.getElementById('receiptAmount'),
+  receiptEmail: document.getElementById('receiptEmail'),
+  receiptPaidAt: document.getElementById('receiptPaidAt'),
+  receiptReference: document.getElementById('receiptReference'),
+  printReceipt: document.getElementById('printReceipt'),
   savePublication: document.getElementById('savePublicationBtn'),
   aiSummary: document.getElementById('aiSummaryBtn'),
   aiChatPanel: document.getElementById('viewerAiChatPanel'),
@@ -153,6 +160,15 @@ function setPurchaseMessage(message, isError = false) {
   refs.purchaseMessage.classList.toggle('error', isError);
 }
 
+async function getFunctionErrorMessage(error) {
+  const response = error?.context;
+  if (response instanceof Response) {
+    const body = await response.clone().json().catch(() => null);
+    if (typeof body?.error === 'string') return body.error;
+  }
+  return typeof error?.message === 'string' ? error.message : '';
+}
+
 async function initializePaystackCheckout(event) {
   event.preventDefault();
   if (!window.db || !currentPublication?.id) {
@@ -178,7 +194,8 @@ async function initializePaystackCheckout(event) {
     });
     if (error || !data?.authorization_url) {
       console.error('Could not initialize Paystack payment:', error || data);
-      setPurchaseMessage(data?.error || 'Could not start payment. Please try again later.', true);
+      const errorMessage = error ? await getFunctionErrorMessage(error) : '';
+      setPurchaseMessage(data?.error || errorMessage || 'Could not start payment. Please try again later.', true);
       return;
     }
 
@@ -216,14 +233,44 @@ async function verifyPaystackReturn(reference) {
     });
     if (error || data?.status !== 'success' || !data?.signed_url) {
       console.error('Could not verify Paystack payment:', error || data);
-      setPurchaseMessage(data?.error || 'Payment is not confirmed yet. Please retry in a moment.', true);
+      const errorMessage = error ? await getFunctionErrorMessage(error) : '';
+      setPurchaseMessage(data?.error || errorMessage || 'Payment is not confirmed yet. Please retry in a moment.', true);
       if (refs.purchaseButton) refs.purchaseButton.disabled = false;
       return;
     }
 
+    const receipt = data.receipt;
+    const paidAt = new Date(receipt?.paid_at);
+    const hasReceiptDetails = Boolean(
+      receipt?.reference &&
+      receipt?.publication_title &&
+      receipt?.buyer_email &&
+      receipt?.paid_at &&
+      !Number.isNaN(paidAt.getTime()) &&
+      receipt.currency === 'NGN' &&
+      Number.isSafeInteger(Number(receipt.amount_kobo)) &&
+      Number(receipt.amount_kobo) > 0
+    );
+
     purchasedPdfUrl = data.signed_url;
     hasPurchasedCurrentPublication = true;
     refs.purchaseForm?.classList.add('hidden');
+    if (hasReceiptDetails) {
+      refs.receiptPublication.textContent = receipt.publication_title;
+      refs.receiptAmount.textContent = new Intl.NumberFormat('en-NG', {
+        style: 'currency',
+        currency: receipt.currency
+      }).format(Number(receipt.amount_kobo) / 100);
+      refs.receiptEmail.textContent = receipt.buyer_email;
+      refs.receiptPaidAt.textContent = new Intl.DateTimeFormat('en-NG', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      }).format(paidAt);
+      refs.receiptReference.textContent = receipt.reference;
+      refs.paymentReceipt?.classList.remove('hidden');
+    } else {
+      setPurchaseMessage(`Payment was confirmed, but receipt details could not be loaded. Contact support with payment reference ${reference}.`, true);
+    }
     if (refs.viewFull) {
       refs.viewFull.href = purchasedPdfUrl;
       refs.viewFull.textContent = 'View Full';
@@ -233,8 +280,13 @@ async function verifyPaystackReturn(reference) {
       refs.download.disabled = false;
       refs.download.textContent = 'Download PDF';
     }
-    await renderFlipbook(purchasedPdfUrl, true);
-    hideMessage();
+    try {
+      await renderFlipbook(purchasedPdfUrl, true);
+      if (hasReceiptDetails) hideMessage();
+    } catch (error) {
+      console.error('Payment was verified, but the purchased publication could not be opened:', error);
+      setPurchaseMessage('Payment confirmed. Your receipt is shown above, but the publication could not be opened. Please try View Full or download the PDF.', true);
+    }
   } catch (error) {
     console.error('Could not verify Paystack payment:', error);
     setPurchaseMessage('Could not confirm payment or open the publication. Please retry shortly.', true);
@@ -1021,6 +1073,13 @@ refs.viewFull?.addEventListener('click', event => {
 });
 
 refs.purchaseForm?.addEventListener('submit', initializePaystackCheckout);
+refs.printReceipt?.addEventListener('click', () => {
+  document.body.classList.add('payment-receipt-print');
+  window.print();
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('payment-receipt-print');
+});
 
 refs.download?.addEventListener('click', async () => {
   if (isHtmlPublication(currentPublication)) {

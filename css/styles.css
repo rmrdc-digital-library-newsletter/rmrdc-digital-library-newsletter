@@ -4598,6 +4598,16 @@ to{transform:translateX(-50%)}
 .role-registration #subscriptionForm input,.role-registration #subscriptionForm select,.role-registration #subscriptionForm textarea{width:100%;min-height:40px;border:1px solid #d7e3dc;border-radius:7px;padding:10px 11px;background:#fff;color:#263b31;font:inherit;font-size:12px}
 .role-registration #subscriptionForm input:focus,.role-registration #subscriptionForm select:focus{outline:0;border-color:#087244;box-shadow:0 0 0 3px rgba(8,114,68,.1)}
 .role-registration #subscriptionForm fieldset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:14px;border:1px solid #dce8e1;border-radius:9px;background:#f7faf8}
+.role-registration .registration-card{max-width:860px;margin:0 auto!important;padding:30px!important;border:1px solid #dce8e1;border-radius:16px;background:#fff;box-shadow:0 12px 32px rgba(17,58,43,.07)}
+.role-registration .registration-card .section-head{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e7efea}
+.role-registration .registration-card .section-head h2{color:#123d30;font-size:clamp(22px,3vw,28px)}
+.role-registration .registration-card .section-head .muted{margin:8px 0 0;line-height:1.55}
+.role-registration #subscriptionForm .field-hint{color:#718078;font-size:12px;line-height:1.4}
+.role-registration .registration-footnote{margin:18px 0 0;line-height:1.5}
+.role-registration .auth-tabs{gap:8px}
+.role-registration .auth-tab{min-height:42px}
+.role-registration #subscriptionForm :focus-visible,.role-registration .auth-tab:focus-visible{outline:3px solid rgba(8,114,68,.25);outline-offset:2px}
+.role-registration #subscriptionForm button[type=submit]{min-height:46px;border-radius:8px}
 .role-registration #subscriptionForm fieldset legend{grid-column:1/-1;padding:0}
 .role-registration #subscriptionForm fieldset label{display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid #e0eae4;border-radius:7px;background:#fff;font-weight:600;cursor:pointer}
 .role-registration #subscriptionForm fieldset input{width:auto;min-height:auto;margin:0;accent-color:#087244}
@@ -4611,7 +4621,7 @@ to{transform:translateX(-50%)}
 .role-registration #subscriptionForm>label{display:flex;align-items:center;gap:7px;font-weight:600}
 .role-registration #subscriptionForm>label input{width:auto;min-height:auto;accent-color:#087244}
 .role-registration #subscriptionForm button[type=submit]{justify-self:start;min-height:42px;padding:0 18px}
-@media(max-width:700px){.role-registration #register{padding:20px!important}.role-registration #subscriptionForm>.form-grid{grid-template-columns:1fr}.role-registration #subscriptionForm fieldset{grid-template-columns:1fr 1fr}.role-registration #subscriptionForm fieldset label{font-size:10px}.role-registration #subscriptionForm button[type=submit]{width:100%}}
+@media(max-width:700px){.role-registration #register,.role-registration .registration-card{padding:20px!important}.role-registration #subscriptionForm>.form-grid{grid-template-columns:1fr}.role-registration #subscriptionForm fieldset{grid-template-columns:1fr 1fr}.role-registration #subscriptionForm fieldset label{font-size:10px}.role-registration #subscriptionForm button[type=submit]{width:100%}}
 @media(max-width:420px){.role-registration #subscriptionForm fieldset{grid-template-columns:1fr}}
 
 /* v3.4.5 — technology access gate polish */

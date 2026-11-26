@@ -54,7 +54,30 @@
 
   async function getRoleProfile(tableName, value, preferredKey = 'profile_id'){
     const alternateKey = preferredKey === 'profile_id' ? 'user_id' : 'profile_id';
-    return await getSafeProfileRow(tableName, preferredKey, value) || await getSafeProfileRow(tableName, alternateKey, value);
+    const primary = await getSafeProfileRow(tableName, preferredKey, value);
+    if (primary) return primary;
+    return await getSafeProfileRow(tableName, alternateKey, value);
+  }
+
+  async function upsertRoleProfile(tableName, userId, payload, preferredKey = 'profile_id'){
+    const alternateKey = preferredKey === 'profile_id' ? 'user_id' : 'profile_id';
+    const attempts = [
+      { key: preferredKey, row: { [preferredKey]: userId, ...payload } },
+      { key: alternateKey, row: { [alternateKey]: userId, ...payload } }
+    ];
+
+    let lastError = null;
+    for (const attempt of attempts) {
+      const result = await window.db.from(tableName).upsert(attempt.row, { onConflict: attempt.key });
+      if (!result.error) return result;
+      if (result.error.code === '42703' || result.error.code === '42P01') {
+        lastError = result.error;
+        continue;
+      }
+      throw result.error;
+    }
+    if (lastError) throw lastError;
+    throw new Error(`Could not save the ${tableName} profile.`);
   }
 
   async function getPlatformIdentity(){
@@ -124,10 +147,36 @@
       if(error) throw error;
       const rd=meta.role_data||{};
       const roleUpserts = {
-        researcher:()=>window.db.from('researcher_profiles').upsert({profile_id:user.id,institution:rd.institution||'',position:rd.position||'',research_areas:rd.researchAreas||'',orcid:rd.orcid||'',bio:rd.bio||''},{onConflict:'profile_id'}),
-        investor:()=>window.db.from('investor_profiles').upsert({profile_id:user.id,organisation_type:rd.orgType||'',position:rd.position||'',location:meta.location||'',investment_stage:rd.investmentStage?[rd.investmentStage]:[],engagement_preferences:rd.engagementModels?rd.engagementModels.split(',').map(x=>x.trim()).filter(Boolean):[]},{onConflict:'profile_id'}),
-        library_user:()=>window.db.from('library_user_profiles').upsert({profile_id:user.id,user_category:rd.userCategory||'',location:meta.location||'',subject_areas:rd.subjectAreas?rd.subjectAreas.split(',').map(x=>x.trim()).filter(Boolean):[],preferred_cas_topics:Array.isArray(meta.interests)?meta.interests:[],alert_frequency:rd.alertFrequency||'weekly'},{onConflict:'profile_id'}),
-        fabricator:()=>window.db.from('fabricator_profiles').upsert({profile_id:user.id,location:meta.location||'',fabrication_specialisation:rd.fabricationSpecialisation?rd.fabricationSpecialisation.split(',').map(x=>x.trim()).filter(Boolean):[],equipment_categories:rd.equipmentCategories?rd.equipmentCategories.split(',').map(x=>x.trim()).filter(Boolean):[],manufacturing_capacity:rd.capacity||'',geographic_coverage:rd.coverage?rd.coverage.split(',').map(x=>x.trim()).filter(Boolean):[],certifications:rd.certifications?rd.certifications.split(',').map(x=>x.trim()).filter(Boolean):[],services_offered:rd.servicesOffered?rd.servicesOffered.split(',').map(x=>x.trim()).filter(Boolean):[]},{onConflict:'profile_id'})
+        researcher:()=>upsertRoleProfile('researcher_profiles', user.id, {
+          institution: rd.institution || '',
+          position: rd.position || '',
+          research_areas: rd.researchAreas || '',
+          orcid: rd.orcid || '',
+          bio: rd.bio || ''
+        }, 'profile_id'),
+        investor:()=>upsertRoleProfile('investor_profiles', user.id, {
+          organisation_type: rd.orgType || '',
+          position: rd.position || '',
+          location: meta.location || '',
+          investment_stage: rd.investmentStage ? [rd.investmentStage] : [],
+          engagement_preferences: rd.engagementModels ? rd.engagementModels.split(',').map(x => x.trim()).filter(Boolean) : []
+        }, 'profile_id'),
+        library_user:()=>upsertRoleProfile('library_user_profiles', user.id, {
+          user_category: rd.userCategory || '',
+          location: meta.location || '',
+          subject_areas: rd.subjectAreas ? rd.subjectAreas.split(',').map(x => x.trim()).filter(Boolean) : [],
+          preferred_cas_topics: Array.isArray(meta.interests) ? meta.interests : [],
+          alert_frequency: rd.alertFrequency || 'weekly'
+        }, 'profile_id'),
+        fabricator:()=>upsertRoleProfile('fabricator_profiles', user.id, {
+          location: meta.location || '',
+          fabrication_specialisation: rd.fabricationSpecialisation ? rd.fabricationSpecialisation.split(',').map(x => x.trim()).filter(Boolean) : [],
+          equipment_categories: rd.equipmentCategories ? rd.equipmentCategories.split(',').map(x => x.trim()).filter(Boolean) : [],
+          manufacturing_capacity: rd.capacity || '',
+          geographic_coverage: rd.coverage ? rd.coverage.split(',').map(x => x.trim()).filter(Boolean) : [],
+          certifications: rd.certifications ? rd.certifications.split(',').map(x => x.trim()).filter(Boolean) : [],
+          services_offered: rd.servicesOffered ? rd.servicesOffered.split(',').map(x => x.trim()).filter(Boolean) : []
+        }, 'profile_id')
       };
       if(roleUpserts[role]) {
         const result=await roleUpserts[role]();

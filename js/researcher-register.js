@@ -30,15 +30,30 @@
     const { error: profileError } = await window.db.from('profiles').upsert(profile, { onConflict: 'id' });
     if (profileError) throw profileError;
 
-    const { error: researcherError } = await window.db.from('researcher_profiles').upsert({
-      profile_id: user.id,
+    const researcherProfile = {
       institution: value('researcherInstitution'),
       position: value('researcherPosition'),
       research_areas: value('researcherAreas'),
       orcid: value('researcherOrcid'),
       bio: value('researcherBio')
-    }, { onConflict: 'profile_id' });
-    if (researcherError) throw researcherError;
+    };
+
+    const attempts = [
+      { key: 'profile_id', row: { profile_id: user.id, ...researcherProfile } },
+      { key: 'user_id', row: { user_id: user.id, ...researcherProfile } }
+    ];
+
+    let lastError = null;
+    for (const attempt of attempts) {
+      const { error } = await window.db.from('researcher_profiles').upsert(attempt.row, { onConflict: attempt.key });
+      if (!error) return;
+      if (error.code === '42703' || error.code === '42P01') {
+        lastError = error;
+        continue;
+      }
+      throw error;
+    }
+    throw lastError || new Error('Could not save the researcher profile.');
   }
 
   form?.addEventListener('submit', async event => {

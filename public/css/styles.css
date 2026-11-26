@@ -4670,3 +4670,36 @@ to{transform:translateX(-50%)}
 .subscription-note{margin:10px 0 28px;text-align:center;color:#6b7972;font-size:11px}.subscription-note a{color:#197044;font-weight:800;text-decoration:none}.subscription-note a:hover{text-decoration:underline}
 
 .portal-role-picker{border:0;padding:0;margin:4px 0 10px}.portal-role-picker legend{font-weight:800;margin-bottom:9px}.portal-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.portal-role-option{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer}.portal-role-option:has(input:checked){border-color:var(--primary);background:#f2f8f3;box-shadow:0 0 0 1px var(--primary)}.portal-role-option input{margin:3px 0 0;accent-color:var(--primary)}.portal-role-option strong,.portal-role-option small{display:block}.portal-role-option strong{font-size:13px}.portal-role-option small{margin-top:3px;color:var(--muted);font-size:11px;line-height:1.4}.auth-tabs{border-bottom:1px solid var(--border);border-radius:0;padding:0 0 12px}.auth-tab{min-width:130px}.auth-tab:not(.active){background:#f7faf8}@media(max-width:620px){.portal-role-grid{grid-template-columns:1fr}}
+.role-registration .registration-card{max-width:860px;margin:0 auto!important;padding:30px!important;border:1px solid #dce8e1;border-radius:16px;background:#fff;box-shadow:0 12px 32px rgba(17,58,43,.07)}
+.role-registration .registration-card .section-head{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e7efea}
+.role-registration .registration-card .section-head h2{color:#123d30;font-size:clamp(22px,3vw,28px)}
+.role-registration .registration-card .section-head .muted{margin:8px 0 0;line-height:1.55}
+.role-registration #subscriptionForm .field-hint{color:#718078;font-size:12px;line-height:1.4}
+.role-registration .registration-footnote{margin:18px 0 0;line-height:1.5}
+.role-registration .auth-tabs{gap:8px}
+.role-registration .auth-tab{min-height:42px}
+.role-registration #subscriptionForm :focus-visible,.role-registration .auth-tab:focus-visible{outline:3px solid rgba(8,114,68,.25);outline-offset:2px}
+.role-registration #subscriptionForm button[type=submit]{min-height:46px;border-radius:8px}
+@media(max-width:700px){.role-registration .registration-card{padding:20px!important}.role-registration #subscriptionForm>.form-grid{grid-template-columns:1fr}.role-registration #subscriptionForm button[type=submit]{width:100%}}
+
+.payment-receipt{grid-column:1/-1;width:100%;margin-bottom:4px}
+.payment-receipt-card{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,36px);border:1px solid #d6e5db;box-shadow:0 12px 32px rgba(17,58,43,.08)}
+.payment-receipt-status{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:#087244;font-size:13px;font-weight:800}
+.payment-receipt-status span{display:grid;width:26px;height:26px;place-items:center;border-radius:50%;background:#e5f4eb}
+.payment-receipt-card h2{margin:0;color:#123d30;font-size:clamp(22px,3vw,30px)}
+.payment-receipt-card>.muted{margin:8px 0 0;line-height:1.55}
+.payment-receipt-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:24px 0;border-top:1px solid #e6eee9}
+.payment-receipt-details>div{min-width:0;padding:14px 0;border-bottom:1px solid #e6eee9}
+.payment-receipt-details dt{margin-bottom:5px;color:#718078;font-size:12px}
+.payment-receipt-details dd{margin:0;color:#173e31;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.payment-receipt-actions{display:flex;flex-wrap:wrap;gap:10px}
+.payment-receipt-actions a{text-decoration:none}
+@media(max-width:620px){.payment-receipt-details{grid-template-columns:1fr}.payment-receipt-actions>*{width:100%;text-align:center}}
+@media print{
+  @page{margin:16mm}
+  body.payment-receipt-print>*:not(main){display:none!important}
+  body.payment-receipt-print main.viewer-layout>*:not(#paymentReceipt){display:none!important}
+  body.payment-receipt-print #paymentReceipt{display:block!important;grid-column:auto;width:100%;margin:0;padding:0}
+  body.payment-receipt-print .payment-receipt-card{max-width:none;margin:0;padding:0;border:0;box-shadow:none}
+  body.payment-receipt-print .payment-receipt-actions{display:none!important}
+}

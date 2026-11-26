@@ -99,6 +99,8 @@ Run `supabase/payments-setup.sql` in the Supabase SQL Editor. It creates a priva
 
 In Paystack **Test Mode**, copy the Test Secret Key from **Settings → API Keys & Webhooks** and store it as a Supabase Edge Function secret. Do not put the secret key in frontend code, commit it, or send it in chat. Keep any existing `SITE_URL` secret unchanged. `PAYSTACK_CALLBACK_URL` optionally overrides the payment-return page; for local testing set it to `http://localhost:3000/viewer.html` (or port 3001). If it is omitted, the function uses the existing `SITE_URL` and appends `/viewer.html`.
 
+If the library is opened from a LAN hostname or IP address, set `PAYSTACK_ALLOWED_ORIGINS` to the exact origin (scheme, host, and port), such as `http://YOUR-LAN-IP:3000`. This is added only to the Paystack functions and does not replace the shared `CORS_ALLOWED_ORIGINS` setting.
+
 ```powershell
 supabase secrets set PAYSTACK_SECRET_KEY="sk_test_REPLACE_WITH_YOUR_TEST_SECRET" PAYSTACK_CALLBACK_URL="http://localhost:3000/viewer.html"
 supabase secrets set CORS_ALLOWED_ORIGINS="https://YOUR-LIBRARY-DOMAIN,http://localhost:3000,http://localhost:3001"
@@ -106,7 +108,7 @@ supabase functions deploy paystack-initialize
 supabase functions deploy paystack-verify
 ```
 
-Keep the production site URL in `SITE_URL`, because other Edge Functions may rely on it. The checkout charges the publication's configured price in NGN. Paystack verifies the transaction server-side against the expected amount, currency and buyer email; only then does the viewer receive a 15-minute signed URL for the private PDF. Test with Paystack test credentials before switching the Edge Function secret to a live secret key.
+Keep the production site URL in `SITE_URL`, because other Edge Functions may rely on it. The checkout charges the publication's configured price in NGN. Paystack verifies the transaction server-side against the expected amount, currency and buyer email; only then does the viewer receive a 15-minute signed URL for the private PDF. After verification, the viewer shows a receipt with the publication, amount, payer email, payment date and reference; users can print it or save it as a PDF. Deploy `paystack-verify` after updating it so the return flow includes the receipt details. Test with Paystack test credentials before switching the Edge Function secret to a live secret key.
 
 ## Publication email notifications
 
@@ -331,6 +333,8 @@ The v3 migration adds an additive research-to-industry workflow without replacin
 ### Access model
 
 Basic discovery is public. Detailed technical, production, market, investment, regulatory and engagement fields are treated as controlled information. An active record in `platform_subscriptions` unlocks premium fields in the opportunity detail page.
+
+The investor portal loads published records from `public_technology_opportunities` and links each approved record to its Lean Canvas. From **Admin → Technology Opportunities**, an authenticated RMRDC admin or editor can import the 80 static patent/TIC assets and six investor examples as approved opportunities. The signed-in staff member is recorded as creator and approver for new records; matching drafts retain their creator and record the signed-in staff member as approver. Re-running the import skips already-approved titles, promotes matching drafts, and preserves archived records while adding a new approved entry for that static card. Patent references are retained in the imported summary for compatibility with deployments that do not have the optional `patent_reference` column. Demo match percentages and market signals are not imported. Model generation requires an active investor subscription and uses approved database data plus any processed document evidence; when documents are unavailable, the Lean Canvas identifies that it relies on the approved record only.
 
 For real payment processing, connect the subscription activation workflow to the organisation's selected payment provider. The supplied migration intentionally does not invent a payment provider or expose secret credentials.
 

@@ -1,8 +1,10 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:3000,http://localhost:3001")
-  .split(",").map((origin) => origin.trim()).filter(Boolean);
+const allowedOrigins = [
+  ...(Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:3000,http://localhost:3001").split(","),
+  ...(Deno.env.get("PAYSTACK_ALLOWED_ORIGINS") || "").split(","),
+].map((origin) => origin.trim()).filter(Boolean);
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";

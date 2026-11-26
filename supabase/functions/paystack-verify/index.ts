@@ -1,8 +1,10 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:3000,http://localhost:3001")
-  .split(",").map((origin) => origin.trim()).filter(Boolean);
+const allowedOrigins = [
+  ...(Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:3000,http://localhost:3001").split(","),
+  ...(Deno.env.get("PAYSTACK_ALLOWED_ORIGINS") || "").split(","),
+].map((origin) => origin.trim()).filter(Boolean);
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("origin") || "";
@@ -104,7 +106,7 @@ serve(async (req) => {
 
   const { data: publication, error: publicationError } = await admin
     .from("publications")
-    .select("id,pdf_path")
+    .select("id,title,pdf_path")
     .eq("id", purchase.publication_id)
     .maybeSingle();
   if (publicationError || !publication?.pdf_path) {
@@ -112,12 +114,13 @@ serve(async (req) => {
     return json(req, { error: "The full publication file is not available yet." }, 500);
   }
 
+  const paidAt = transaction.paid_at || new Date().toISOString();
   const { error: updateError } = await admin
     .from("publication_purchases")
     .update({
       status: "success",
       gateway_transaction_id: String(transaction.id),
-      paid_at: transaction.paid_at || new Date().toISOString(),
+      paid_at: paidAt,
       updated_at: new Date().toISOString(),
     })
     .eq("reference", reference);
@@ -134,5 +137,16 @@ serve(async (req) => {
     return json(req, { error: "Payment succeeded, but the publication file could not be opened. Contact support with your payment reference." }, 500);
   }
 
-  return json(req, { status: "success", signed_url: signed.signedUrl });
+  return json(req, {
+    status: "success",
+    signed_url: signed.signedUrl,
+    receipt: {
+      reference,
+      publication_title: publication.title,
+      buyer_email: purchase.buyer_email,
+      amount_kobo: Number(purchase.amount_kobo),
+      currency: purchase.currency,
+      paid_at: paidAt,
+    },
+  });
 });

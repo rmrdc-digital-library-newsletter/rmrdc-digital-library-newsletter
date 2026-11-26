@@ -17,6 +17,7 @@
     .canvas-grid article,.economics div{border:1px solid #e4ebe7;border-radius:12px;padding:16px;background:#fbfcfb}.canvas-grid small,.economics small{display:block;text-transform:uppercase;font-size:10px;letter-spacing:.08em;color:#718078;margin-bottom:7px;font-weight:bold}
     .canvas-grid p,.canvas-grid ul{margin:0;font-size:14px;line-height:1.55}.economics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.economics strong{line-height:1.55;font-size:14px}
     .projection-table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:13px;border-bottom:1px solid #e4ebe7;text-align:left}th{background:#edf6f1;color:#315244}
+    .evidence-note{padding:12px 14px;border:1px solid #ecd8a5;background:#fff9e9;border-radius:10px;color:#684f12;font-size:13px;line-height:1.5}
     .actions{display:flex;gap:10px;margin-top:22px}.primary-btn{background:#087244;color:#fff;border:0;border-radius:8px;padding:12px 18px;text-decoration:none;font-weight:bold}.outline-btn{border:1px solid #087244;color:#087244;border-radius:8px;padding:12px 18px;text-decoration:none;font-weight:bold}
     #opportunityState{background:#fff;border-radius:16px;padding:40px;text-align:center;color:#66756f}
     .empty-state{padding:18px;border:1px solid #dce9e2;background:#f7faf8;border-radius:12px}.empty-state strong{display:block;margin-bottom:6px}.empty-state p{margin:0;color:#68776f;line-height:1.55}
@@ -33,7 +34,7 @@
         <p id="opportunitySummary"></p>
         <div class="meta"><span id="opportunitySector"></span><span id="opportunityTrl"></span><span>Evidence-grounded business model</span></div>
       </header>
-      <section class="section"><h2>Lean Canvas business model</h2><div id="leanCanvas" class="canvas-grid"></div></section>
+      <section class="section"><h2>Lean Canvas business model</h2><p id="evidenceNotice" class="evidence-note" hidden></p><div id="leanCanvas" class="canvas-grid"></div></section>
       <section class="section"><h2>Commercial economics</h2><div id="economics" class="economics"></div></section>
       <section class="section"><h2>FlexShift 5-Year Revenue Growth Projection</h2><p>Revenue scenarios are shown only where supported by evidence or clearly identified as requiring validation.</p><div id="projection"></div></section>
       <section class="section"><h2>Investment assumptions requiring validation</h2><div id="assumptions"></div></section>

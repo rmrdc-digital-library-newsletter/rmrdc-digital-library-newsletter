@@ -59,8 +59,9 @@ Deno.serve(async (request) => {
 
     const body = await request.json();
     const event = String(body.event || "");
+    const testOnly = event === "test";
     const opportunityId = String(body.opportunity_id || "");
-    if (!["submitted", "approved"].includes(event) || !opportunityId) {
+    if (!["submitted", "approved", "test"].includes(event) || !opportunityId) {
       return json({ error: "event and opportunity_id are required." }, 400);
     }
 
@@ -70,10 +71,33 @@ Deno.serve(async (request) => {
       .eq("id", opportunityId).single();
     if (opportunityError || !opportunity) return json({ error: "Technology opportunity not found." }, 404);
 
-    const { data: actorProfile } = await serviceClient.from("profiles").select("id,role").eq("id", actor.id).maybeSingle();
+    const { data: actorProfile, error: actorProfileError } = await serviceClient.from("profiles").select("id,role").eq("id", actor.id).maybeSingle();
+    if (actorProfileError) return json({ error: "Could not verify account access." }, 500);
     const isStaff = ["admin", "editor"].includes(actorProfile?.role);
+    if (testOnly && actorProfile?.role !== "investor") return json({ error: "Investor access is required for a test email." }, 403);
     if (event === "submitted" && opportunity.created_by !== actor.id) return json({ error: "Only the submitting researcher can send this event." }, 403);
     if (event === "approved" && !isStaff) return json({ error: "Only RMRDC staff can send approval events." }, 403);
+    if (testOnly) {
+      if (opportunity.visibility !== "approved") return json({ error: "Only approved opportunities can be emailed." }, 403);
+      const { data: subscriptions, error: subscriptionError } = await authClient
+        .from("platform_subscriptions")
+        .select("id")
+        .eq("user_id", actor.id)
+        .eq("status", "active")
+        .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
+        .limit(1);
+      if (subscriptionError) return json({ error: "Could not verify subscription access." }, 500);
+      if (!subscriptions?.length) return json({ error: "An active subscription is required to send a test email." }, 403);
+      const { data: accessibleOpportunity, error: accessError } = await authClient
+        .from("technology_opportunities")
+        .select("id")
+        .eq("id", opportunityId)
+        .eq("visibility", "approved")
+        .maybeSingle();
+      if (accessError) return json({ error: "Could not verify opportunity access." }, 500);
+      if (!accessibleOpportunity) return json({ error: "This approved opportunity is not available to your account." }, 403);
+      if (!actor.email) return json({ error: "No email address is associated with this account." }, 400);
+    }
 
     const { data: staffProfiles } = await serviceClient.from("profiles").select("id,role").in("role", ["admin", "editor"]);
     const staff = await resolveEmails(serviceClient, staffProfiles || []);
@@ -99,10 +123,13 @@ Deno.serve(async (request) => {
       return json({ ok: true, event, notified_staff: staffIds.length });
     }
 
-    const { data: investorProfiles } = await serviceClient.from("profiles").select("id,role").eq("role", "investor");
-    const investors = await resolveEmails(serviceClient, investorProfiles || []);
-    const investorIds = (investors || []).map(investor => investor.id).filter(Boolean);
-    if (investorIds.length) {
+    const { data: investorProfiles, error: investorsError } = testOnly
+      ? { data: [], error: null }
+      : await serviceClient.from("profiles").select("id,role").eq("role", "investor");
+    if (investorsError) return json({ error: "Could not resolve investor recipients." }, 500);
+    const investors = testOnly ? [] : await resolveEmails(serviceClient, investorProfiles || []);
+    const investorIds = investors.map(investor => investor.id).filter(Boolean);
+    if (!testOnly && investorIds.length) {
       await serviceClient.from("platform_notifications").insert(investorIds.map(userId => ({
         user_id: userId,
         notification_type: "technology_approved",
@@ -126,9 +153,25 @@ Deno.serve(async (request) => {
         body: JSON.stringify({ opportunity_id: opportunityId }),
       });
       if (pitchResponse.ok) businessPitch = (await pitchResponse.json()).model;
+      else {
+        const detail = await pitchResponse.text();
+        console.error("Business-model pitch generation failed:", pitchResponse.status, detail);
+        return json({ error: "Could not generate the Lean Canvas email content." }, 502);
+      }
     } catch (error) {
       console.error("Business-model pitch generation failed:", error);
+      return json({ error: "Could not generate the Lean Canvas email content." }, 502);
     }
+    if (!businessPitch) return json({ error: "Could not generate the Lean Canvas email content." }, 502);
+    const recipientEmails = testOnly ? [actor.email] : investors.map(investor => investor.email).filter(Boolean);
+    const testBanner = testOnly
+      ? '<div style="background:#fff4d6;color:#684f12;padding:10px 14px;border-radius:8px;margin-bottom:18px;font-size:13px;font-weight:bold">TEST EMAIL — sent only to your account</div>'
+      : "";
+    const approvalLabel = testOnly ? "PREVIEW ONLY" : "RMRDC APPROVED";
+    const emailHeadline = testOnly ? "Preview: investor opportunity email" : "A new technology matches your investment interests";
+    const opportunityIntro = testOnly
+      ? "This synthetic QA opportunity is for email preview only; it is not a real RMRDC technology or investment offer."
+      : `${title} has completed RMRDC review and is now available for investor discovery.`;
     const pitchHtml = businessPitch ? `
       <h3>Business model</h3>
       <p>${escapeHtml(businessPitch.opening_hook)}</p>
@@ -146,9 +189,19 @@ Deno.serve(async (request) => {
     const portalBaseUrl = (Deno.env.get("INVESTOR_PORTAL_URL") || "https://rmrdc.gov.ng/investor-portal.html")
       .replace(/\/$/, "");
     const opportunityUrl = `${portalBaseUrl.replace(/investor-portal\.html(?:#.*)?$/, "")}/investor-opportunity.html?id=${encodeURIComponent(opportunityId)}`;
-    const html = `<div style="font-family:Arial,sans-serif;max-width:640px;color:#173d30"><div style="background:#075c36;padding:22px 26px;color:#fff"><strong style="font-size:18px">RMRDC Research-to-Industry</strong><div style="margin-top:5px;opacity:.82">Investor opportunity alert</div></div><div style="padding:26px"><div style="display:inline-block;background:#e7f5eb;color:#087244;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold">RMRDC APPROVED</div><h2 style="margin:16px 0 10px">A new technology matches your investment interests</h2><p>${title} has completed RMRDC review and is now available for investor discovery.</p><table style="border-collapse:collapse;width:100%;margin:20px 0"><tr><td style="padding:9px 0;color:#68776f">Sector</td><td style="padding:9px 0">${sector}</td></tr><tr><td style="padding:9px 0;color:#68776f">Readiness</td><td style="padding:9px 0">${trl}</td></tr></table>${pitchHtml}<a href="${escapeHtml(opportunityUrl)}" style="display:inline-block;background:#075c36;color:#fff;padding:12px 16px;text-decoration:none;border-radius:6px">View full business model &amp; 5-year projection</a><p style="font-size:12px;color:#68776f;margin-top:24px">Sign in to review the full Lean Canvas, FlexShift 5-Year Revenue Growth Projection, evidence, assumptions and controlled investment materials from RMRDC.</p></div></div>`;
-    await sendEmail((investors || []).map(investor => investor.email).filter(Boolean), `New RMRDC opportunity: ${opportunity.title}`, html);
-    return json({ ok: true, event, notified_investors: investorIds.length });
+    const actionUrl = testOnly ? portalBaseUrl : opportunityUrl;
+    const actionLabel = testOnly ? "Open investor portal" : "View full business model &amp; 5-year projection";
+    const html = `<div style="font-family:Arial,sans-serif;max-width:640px;color:#173d30"><div style="background:#075c36;padding:22px 26px;color:#fff"><strong style="font-size:18px">RMRDC Research-to-Industry</strong><div style="margin-top:5px;opacity:.82">Investor opportunity alert</div></div><div style="padding:26px">${testBanner}<div style="display:inline-block;background:#e7f5eb;color:#087244;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold">${approvalLabel}</div><h2 style="margin:16px 0 10px">${emailHeadline}</h2><p>${opportunityIntro}</p><table style="border-collapse:collapse;width:100%;margin:20px 0"><tr><td style="padding:9px 0;color:#68776f">Technology</td><td style="padding:9px 0">${title}</td></tr><tr><td style="padding:9px 0;color:#68776f">Sector</td><td style="padding:9px 0">${sector}</td></tr><tr><td style="padding:9px 0;color:#68776f">Readiness</td><td style="padding:9px 0">${trl}</td></tr></table>${pitchHtml}<a href="${escapeHtml(actionUrl)}" style="display:inline-block;background:#087244;color:#fff;padding:12px 16px;text-decoration:none;border-radius:6px">${actionLabel}</a><p style="font-size:12px;color:#68776f;margin-top:24px">Sign in to review the full Lean Canvas, FlexShift 5-Year Revenue Growth Projection, evidence, assumptions and controlled investment materials from RMRDC.</p></div></div>`;
+    const emailResult = await sendEmail(recipientEmails, `${testOnly ? "[TEST] " : ""}New RMRDC opportunity: ${opportunity.title}`, html);
+    if (emailResult.skipped) return json({ error: "Email delivery was skipped because the provider or recipient is not configured." }, 503);
+    return json({
+      ok: true,
+      event,
+      email_status: "accepted",
+      email_id: emailResult.id || null,
+      emailed_recipients: recipientEmails.length,
+      notified_investors: investorIds.length,
+    });
   } catch (error) {
     console.error("Technology workflow notification failed:", error);
     return json({ error: "The notification service is temporarily unavailable." }, 500);

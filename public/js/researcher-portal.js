@@ -95,6 +95,10 @@
   document.getElementById('openSubmit')?.addEventListener('click', openSubmitForm);
   init().catch(error => {
     console.error('Researcher portal failed to load:', error);
+    if (!userId) {
+      window.location.replace('subscribe.html?tab=login&next=researcher-portal.html');
+      return;
+    }
     portalMessage.textContent = 'Some workspace data could not be loaded. Please try again later.';
     portalMessage.hidden = false;
     document.body.classList.remove('portal-pending');

@@ -4,13 +4,23 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const list = values => Array.isArray(values) && values.length ? `<ul>${values.map(value => `<li>${esc(value)}</li>`).join("")}</ul>` : "<p>Not evidenced yet.</p>";
 
+  async function getFunctionErrorMessage(error) {
+    const response = error?.context;
+    if (response instanceof Response) {
+      const body = await response.clone().json().catch(() => null);
+      if (typeof body?.error === "string") return body.error;
+    }
+    return typeof error?.message === "string" ? error.message : "Unable to load this investment opportunity.";
+  }
+
   async function render() {
     const state = document.getElementById("opportunityState");
     if (!opportunityId) { state.textContent = "No investment opportunity was specified."; return; }
 
     try {
-      await window.RMRDCAuth?.guardPage(["investor"]);
-      const opportunityResponse = await db.from("technology_opportunities").select("*").eq("id", opportunityId).maybeSingle();
+      const identity = await window.RMRDCAuth?.guardPage(["investor"]);
+      if (!identity) return;
+      const opportunityResponse = await db.from("public_technology_opportunities").select("*").eq("id", opportunityId).maybeSingle();
       if (opportunityResponse.error) throw opportunityResponse.error;
       const opportunity = opportunityResponse.data;
       if (!opportunity) throw new Error("This opportunity is not available.");
@@ -18,6 +28,11 @@
       const { data, error } = await db.functions.invoke("generate-investor-business-model", { body: { opportunity_id: opportunityId } });
       if (error) throw error;
       const model = data?.model || {};
+      const evidenceNotice = document.getElementById("evidenceNotice");
+      if (evidenceNotice && data?.evidence_note) {
+        evidenceNotice.textContent = data.evidence_note;
+        evidenceNotice.hidden = false;
+      }
 
       document.getElementById("opportunityTitle").textContent = opportunity.title || "Investment opportunity";
       document.getElementById("opportunitySummary").textContent = opportunity.executive_summary || opportunity.short_summary || model.opening_hook || "";
@@ -52,7 +67,7 @@
       document.getElementById("opportunityContent").hidden = false;
     } catch (error) {
       console.error(error);
-      state.textContent = error?.message || "Unable to load this investment opportunity.";
+      state.textContent = await getFunctionErrorMessage(error);
     }
   }
 
