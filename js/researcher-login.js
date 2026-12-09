@@ -13,8 +13,8 @@
     if (!window.db) return;
     const { data: { session } } = await window.db.auth.getSession();
     if (!session?.user) return;
-    const { data: profile } = await window.db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-    if (profile?.role === 'researcher') {
+    const identity = await window.RMRDCAuth?.getPlatformIdentity(['researcher']);
+    if (identity?.roles?.includes('researcher')) {
       sessionStorage.setItem('rmrdc_researcher_verified', 'true');
       window.location.replace('researcher-portal.html');
     }
@@ -32,14 +32,8 @@
       if (error) throw error;
       if (!data.session?.user) throw new Error('Please confirm your email before signing in.');
 
-      const { data: profile, error: profileError } = await window.db
-        .from('profiles')
-        .select('id, role')
-        .eq('id', data.session.user.id)
-        .maybeSingle();
-      if (profileError) throw profileError;
-      if (profile?.role !== 'researcher') {
-        await window.db.auth.signOut();
+      const identity = await window.RMRDCAuth?.getPlatformIdentity(['researcher']);
+      if (!identity?.roles?.includes('researcher')) {
         throw new Error('This account is not registered as a researcher.');
       }
 

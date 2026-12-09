@@ -50,20 +50,17 @@
   }
 
   async function init() {
-    if (!window.db) return window.location.replace('researcher-login.html');
-    const { data: { user }, error } = await window.db.auth.getUser();
-    if (error || !user) return window.location.replace('researcher-login.html');
-    const { data: profile, error: profileError } = await window.db.from('profiles').select('full_name,organisation,role').eq('id', user.id).maybeSingle();
-    const verifiedSession = sessionStorage.getItem('rmrdc_researcher_verified') === 'true';
-    if (profileError && !verifiedSession) return window.location.replace('researcher-login.html');
-    if (profile?.role !== 'researcher' && !verifiedSession) return window.location.replace('researcher-login.html');
+    if (!window.db || !window.RMRDCAuth) return window.location.replace('login.html?role=researcher');
+    const identity = await window.RMRDCAuth.guardPage(['researcher']);
+    if (!identity) return;
+    const user = identity.user;
+    const profile = identity.baseProfile;
     userId = user.id;
     const name = profile?.full_name || user.user_metadata?.full_name || user.email;
     document.getElementById('researcherName').textContent = name;
     document.getElementById('researcherAvatar').textContent = name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
     document.getElementById('welcomeTitle').textContent = `Welcome, ${name.split(/\s+/)[0]}`;
     document.getElementById('researcherInstitution').textContent = profile?.organisation || user.user_metadata?.organisation || 'Your RMRDC research-to-industry workspace.';
-    document.body.classList.remove('portal-pending');
     await loadData();
     channel = window.db.channel(`researcher-workspace-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'technology_opportunities', filter: `created_by=eq.${user.id}` }, () => loadData().catch(console.warn)).subscribe();
   }
@@ -138,5 +135,5 @@
   status.addEventListener('change', render);
   document.getElementById('researcherSignOut')?.addEventListener('click', async event => { event.preventDefault(); await window.db.auth.signOut(); window.location.replace('researcher-login.html'); });
   document.getElementById('openSubmit')?.addEventListener('click', openSubmitForm);
-  init().catch(error => { console.error('Researcher portal failed to load:', error); window.location.replace('researcher-login.html'); });
+  init().catch(error => { console.error('Researcher portal failed to load:', error); window.location.replace('login.html?role=researcher'); });
 })();

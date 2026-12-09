@@ -12,11 +12,11 @@
   if(!bgA || !bgB || !copy || !title || !text) return;
 
   const slides = [
-    { image:'assets/images/library-bg3.jpg', kicker:'RMRDC RESEARCH-TO-INDUSTRY INTELLIGENCE', title:'Turning research into <span>industrial opportunity.</span>', text:'Discover research outputs, technologies, raw-material intelligence and commercialization opportunities through one connected RMRDC intelligence platform.', tag:'Research → Technology → Industry' },
-    { image:'assets/images/library-bg4.jpg', kicker:'CONNECTING RESEARCH TO INVESTMENT', title:'Give investors the intelligence they need to <span>act with confidence.</span>', text:'Structured technology profiles bring together readiness, production economics, market potential, raw-material supply and intellectual property information.', tag:'Technology → Investment → Commercialisation' },
-    { image:'assets/images/library-bg5.jpg', kicker:'RMRDC TECHNOLOGY INTELLIGENCE', title:'Move promising technologies from <span>discovery to deployment.</span>', text:'Bring patents, TIC products, pilot plants, APIs, pharmaceutical excipients and other RMRDC-developed assets into a searchable technology ecosystem.', tag:'Discover → Assess → Engage' },
-    { image:'assets/images/library-bg2.jpg', kicker:'FABRICATION & ENGINEERING CONNECTION', title:'Connect technology with the <span>people who can build it.</span>', text:'Match researchers and investors with suitable fabricators and engineering partners for prototyping, equipment, pilot plants, scale-up and deployment.', tag:'Technology → Fabrication → Scale-up' },
-    { image:'assets/images/library-bg.jpg', kicker:'RMRDC INSTITUTIONAL SYNERGY', title:'One platform for <span>research, raw materials and industry.</span>', text:'CAS and SDI-powered intelligence helps RMRDC connect knowledge, technologies, investors, industries and deployment partners around real opportunities.', tag:'Intelligence → Collaboration → Impact' }
+    { image:'assets/images/library-bg3.jpg', kicker:'RMRDC RESEARCH-TO-INDUSTRY INTELLIGENCE', title:'Turning research into <span>industrial opportunity.</span>', text:'Discover RMRDC research and technologies with industry potential.', tag:'Research → Industry' },
+    { image:'assets/images/library-bg4.jpg', kicker:'CONNECTING RESEARCH TO INVESTMENT', title:'Give investors the insight to <span>move forward.</span>', text:'Review technology readiness, markets and investment potential.', tag:'Technology → Investment' },
+    { image:'assets/images/library-bg5.jpg', kicker:'RMRDC TECHNOLOGY INTELLIGENCE', title:'Take promising technologies from <span>discovery to deployment.</span>', text:'Explore RMRDC technologies, patents and pilot assets.', tag:'Discover → Deploy' },
+    { image:'assets/images/library-bg2.jpg', kicker:'FABRICATION & ENGINEERING', title:'Connect technology with the <span>people who can build it.</span>', text:'Find fabrication partners for prototyping and scale-up.', tag:'Technology → Fabrication' },
+    { image:'assets/images/library-bg.jpg', kicker:'RMRDC RESEARCH & MATERIALS', title:'One platform for <span>research, raw materials and industry.</span>', text:'Connect research knowledge with industry needs.', tag:'Knowledge → Impact' }
   ];
   let current = 0, timer;
   slides.forEach(s=>{const img=new Image(); img.src=s.image;});

@@ -126,6 +126,18 @@ chatForm?.addEventListener('submit', async event => {
   if (chatSendButton) chatSendButton.disabled = true;
 
   try {
+    const { data: sessionData, error: sessionError } = await window.db.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.user) {
+      renderAnswer(pending.querySelector('.ai-answer-text'), 'Please sign in to use the AI Research Assistant.');
+      const signInLink = document.createElement('a');
+      signInLink.className = 'btn btn-secondary';
+      signInLink.href = 'login.html';
+      signInLink.textContent = 'Sign in to continue';
+      pending.append(signInLink);
+      return;
+    }
+
     const result = await askAILibrarian(question);
     renderAnswer(pending.querySelector('.ai-answer-text'), result.answer);
     if (Array.isArray(result.sources)) {
@@ -133,8 +145,9 @@ chatForm?.addEventListener('submit', async event => {
       if (sourceList) pending.append(sourceList);
     }
     if (!result.evidenceFound) pending.classList.add('no-evidence');
-  } catch {
-    renderAnswer(pending.querySelector('.ai-answer-text'), 'The RMRDC Research Assistant is temporarily unavailable. Please try again.');
+  } catch (error) {
+    console.error('AI Research Assistant request failed:', error);
+    renderAnswer(pending.querySelector('.ai-answer-text'), 'The RMRDC Research Assistant could not complete your request. Please try again; if this continues, sign in again.');
     pending.classList.add('error');
   } finally {
     pending.removeAttribute('aria-busy');

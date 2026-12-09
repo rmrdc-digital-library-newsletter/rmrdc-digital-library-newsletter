@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/layout-uniformity.css">
   <link rel="stylesheet" href="css/scroll-reveal.css">
 </head>
-<body>
+<body class="portal-pending">
   <header class="site-header compact">
     <div class="container nav-row">
       <div class="brand-wrap small"><img class="brand-logo" src="assets/rmrdc-logo.png" alt="RMRDC logo" /><div><p class="eyebrow">Raw Materials Research and Development Council • Nigeria</p><h1>My RMRDC Dashboard</h1></div></div>
@@ -24,7 +24,7 @@
       <a href="researcher-portal.html">Researcher Portal</a>
       <a href="investor-portal.html">Investor Portal</a>
       <a href="fabricator-portal.html">Fabricator / Engineer</a>
-      <a href="subscribe.html">Sign In / Register</a>
+      <a href="login.html">Sign In / Register</a>
       <a href="ai-librarian.html">AI Research Assistant</a>
     <a href="user-dashboard.html">User Dashboard</a>
       </nav>
@@ -51,6 +51,6 @@
   <script src="js/dashboard.js"></script>
   <script src="js/site-menu.js"></script>
 <script src="js/pwa.js"></script>
-<script src="js/platform-auth.js"></script><script>document.addEventListener("DOMContentLoaded",()=>window.RMRDCAuth.guardPage(["library_user"]));</script>  <script src="js/scroll-reveal.js"></script>
+<script src="js/platform-auth.js"></script><script>document.addEventListener("DOMContentLoaded",()=>window.RMRDCAuth.guardPage(["library_user","researcher","investor","fabricator"]));</script>  <script src="js/scroll-reveal.js"></script>
 </body>
 </html>

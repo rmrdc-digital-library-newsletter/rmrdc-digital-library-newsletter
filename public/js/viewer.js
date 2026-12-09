@@ -1018,7 +1018,7 @@ refs.aiChatClose?.addEventListener('click', () => {
 refs.aiChatForm?.addEventListener('submit', async event => {
   event.preventDefault();
   const question = refs.aiChatInput?.value.trim();
-  if (!question || !currentPublication?.id || !window.db) return;
+  if (!question || !currentPublication?.id) return;
 
   addViewerChatMessage('user', question);
   refs.aiChatInput.value = '';
@@ -1026,6 +1026,19 @@ refs.aiChatForm?.addEventListener('submit', async event => {
   const sendButton = refs.aiChatForm.querySelector('button[type="submit"]');
   if (sendButton) sendButton.disabled = true;
   try {
+    if (!window.db) throw new Error('Supabase client is unavailable.');
+    const { data: sessionData, error: sessionError } = await window.db.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.user) {
+      pending.querySelector('p').textContent = 'Please sign in to use the AI Research Assistant.';
+      const signInLink = document.createElement('a');
+      signInLink.className = 'btn btn-secondary';
+      signInLink.href = 'login.html';
+      signInLink.textContent = 'Sign in to continue';
+      pending.append(signInLink);
+      return;
+    }
+
     const publicationContext = `Current publication: ${currentPublication.title || 'Untitled'} (ID: ${currentPublication.id}). Prefer evidence about this publication. If the available evidence does not cover the question, say so clearly.\n\nQuestion: ${question}`;
     const { data, error } = await window.db.functions.invoke('ai-librarian', {
       body: { question: publicationContext, publication_id: currentPublication.id }
@@ -1054,7 +1067,8 @@ refs.aiChatForm?.addEventListener('submit', async event => {
     }
     if (!data.evidenceFound) pending.classList.add('no-evidence');
   } catch (error) {
-    pending.querySelector('p').textContent = 'The RMRDC Research Assistant is temporarily unavailable. Please try again.';
+    console.error('Publication AI assistant request failed:', error);
+    pending.querySelector('p').textContent = 'The RMRDC Research Assistant could not complete your request. Please try again; if this continues, sign in again.';
     pending.classList.add('error');
   } finally {
     if (sendButton) sendButton.disabled = false;

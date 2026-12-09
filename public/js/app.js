@@ -11,6 +11,7 @@ function shelfFormatAreas(pub) {
 }
 
 function openShelfDetail(pub, selectedNode) {
+  if (!pub || !selectedNode) return;
   document.querySelectorAll('.publication-card.is-selected').forEach(card => card.classList.remove('is-selected'));
   selectedNode?.classList.add('is-selected');
 
@@ -72,7 +73,8 @@ const state = {
   publications: [],
   filtered: [],
   page: 1,
-  pageSize: 0
+  pageSize: 0,
+  loading: false
 };
 
 const el = {
@@ -190,10 +192,11 @@ function shelfColumns() {
 }
 
 function renderShelfPagination(total, pageSize) {
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages = Math.ceil(total / pageSize);
+  const pageCount = Math.max(1, totalPages);
   state.page = Math.min(state.page, pageCount);
   if (el.pageStatus) el.pageStatus.textContent = `Page ${state.page} of ${pageCount}`;
-  if (el.pagination) el.pagination.classList.toggle('hidden', pageCount <= 1);
+  if (el.pagination) el.pagination.classList.toggle('hidden', total === 0 || totalPages <= 1);
   if (el.previousPage) el.previousPage.disabled = state.page <= 1;
   if (el.nextPage) el.nextPage.disabled = state.page >= pageCount;
 }
@@ -293,29 +296,35 @@ window.addEventListener('resize', () => {
 });
 
 async function fetchPublications() {
-  if (!window.db) {
-    showPublicationsUnavailable();
-    return;
-  }
-
+  state.loading = true;
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15000);
 
   try {
-    const { data, error } = await window.db
+    if (!window.db) {
+      showPublicationsUnavailable();
+      return;
+    }
+
+    let result = await window.db
       .from('publications_with_stats')
       .select('*')
       .order('year', { ascending: false })
       .order('created_at', { ascending: false })
       .abortSignal(controller.signal);
 
-    if (error) {
-      console.error('Could not load publications:', error);
-      showPublicationsUnavailable();
-      return;
+    if (result.error || !result.data?.length) {
+      if (result.error) console.warn('Research-output stats query failed; trying publications table:', result.error);
+      result = await window.db
+        .from('publications')
+        .select('*')
+        .order('year', { ascending: false })
+        .order('created_at', { ascending: false })
+        .abortSignal(controller.signal);
     }
 
-    state.publications = data || [];
+    if (result.error) throw result.error;
+    state.publications = result.data || [];
     populateFilters(state.publications);
     applyFilters();
   } catch (error) {
@@ -323,6 +332,7 @@ async function fetchPublications() {
     showPublicationsUnavailable();
   } finally {
     window.clearTimeout(timeout);
+    state.loading = false;
   }
 }
 
@@ -369,12 +379,3 @@ function changeSlide() {
 }
 
 setInterval(changeSlide, 5000);
-
-window.addEventListener('load', function () {
-  const loader = document.getElementById('loader');
-  if (!loader) return;
-
-  setTimeout(function () {
-    loader.classList.add('hide');
-  }, 500);
-});

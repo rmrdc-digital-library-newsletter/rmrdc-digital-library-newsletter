@@ -51,13 +51,20 @@
     fabricator:`<div class="field"><label for="fabricationSpecialisation">Fabrication Specialisation <b>*</b></label><input id="fabricationSpecialisation" required placeholder="e.g. processing equipment, automation"/></div><div class="field"><label for="equipmentCategories">Equipment / Machinery</label><input id="equipmentCategories" placeholder="e.g. dryers, reactors, mills"/></div><div class="field"><label for="capacity">Manufacturing Capacity</label><input id="capacity"/></div><div class="field"><label for="coverage">Geographic Coverage</label><input id="coverage" placeholder="States / regions"/></div><div class="field"><label for="certifications">Certifications</label><input id="certifications"/></div><div class="field span-two"><label for="servicesOffered">Services Offered</label><input id="servicesOffered" placeholder="Fabrication, installation, maintenance, scale-up support"/></div>`
   };
   document.querySelectorAll('input[name="userRole"]').forEach(r=>r.addEventListener('change',()=>{roleFields.innerHTML=fieldTemplates[r.value]||'';interestLabel.textContent=r.value==='investor'?'Investment Interests':r.value==='researcher'?'Research Interests':'Areas of Interest';}));
+  const requestedRole=new URLSearchParams(window.location.search).get('role');
+  if(['researcher','investor','fabricator','library_user'].includes(requestedRole)){
+    const roleOption=document.querySelector(`input[name="userRole"][value="${requestedRole}"]`);
+    if(roleOption){roleOption.checked=true;roleOption.dispatchEvent(new Event('change'));}
+  }
   function roleData(role){const ids={researcher:['institution','position','researchStage','orcid','bio'],investor:['orgType','position','preferredTrl','investmentStage','investmentSize','engagementModels'],library_user:['userCategory','alertFrequency','subjectAreas'],fabricator:['fabricationSpecialisation','equipmentCategories','capacity','coverage','certifications','servicesOffered']}[role]||[];return Object.fromEntries(ids.map(id=>[id,document.getElementById(id)?.value?.trim()||'']));}
   async function saveProfile(profile,user){
     if(!window.db||!user)throw new Error('Authentication service is not configured.');
     const {data:existing,error:readError}=await window.db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();
     if(readError)throw readError;
     if(existing && ['admin','editor'].includes(existing.role))return;
-    const {error}=await window.db.from('profiles').upsert({id:user.id,full_name:profile.full_name,role:profile.role,email:user.email,organisation:profile.organisation,phone:profile.phone,research_areas:profile.interests,email_notifications:profile.email_alerts,whatsapp_alerts:profile.whatsapp_alerts},{onConflict:'id'});
+    await window.RMRDCAuth.addUserRole(user,profile.role);
+    const primaryRole=existing?.role&&existing.role!=='viewer'?existing.role:profile.role;
+    const {error}=await window.db.from('profiles').upsert({id:user.id,full_name:profile.full_name,role:primaryRole,email:user.email,organisation:profile.organisation,phone:profile.phone,research_areas:profile.interests,email_notifications:profile.email_alerts,whatsapp_alerts:profile.whatsapp_alerts},{onConflict:'id'});
     if(error)throw error;
     const rd=profile.role_data||{};
     let result;
@@ -93,12 +100,17 @@
       if(!window.db)throw new Error('Authentication service is not configured.');
       button.disabled=true;button.textContent='Creating account…';
       const emailRedirectTo=new URL('login.html',window.location.href).href;
-      const {data,error}=await window.db.auth.signUp({email:profile.email,password,options:{emailRedirectTo,data:{full_name:profile.full_name,role:profile.role,organisation:profile.organisation,phone:profile.phone,location:profile.location,interests:profile.interests,email_alerts:profile.email_alerts,whatsapp_alerts:profile.whatsapp_alerts,role_data:profile.role_data}}});
-      if(error)throw error;
+      let {data,error}=await window.db.auth.signUp({email:profile.email,password,options:{emailRedirectTo,data:{full_name:profile.full_name,role:profile.role,organisation:profile.organisation,phone:profile.phone,location:profile.location,interests:profile.interests,email_alerts:profile.email_alerts,whatsapp_alerts:profile.whatsapp_alerts,role_data:profile.role_data}}});
+      if(error&&!/already registered|already exists/i.test(error.message||''))throw error;
+      const existingAccount=Boolean(error)||(Array.isArray(data?.user?.identities)&&data.user.identities.length===0);
+      if(existingAccount){
+        const signIn=await window.db.auth.signInWithPassword({email:profile.email,password});
+        if(signIn.error)throw new Error('An account already uses this email. Sign in with its existing password to activate this portal.');
+        data=signIn.data;
+      }
       if(!data?.user)throw new Error('Account could not be created.');
-      if(Array.isArray(data.user.identities)&&data.user.identities.length===0)throw new Error('An account with this email already exists. Please sign in instead.');
       if(data.session)await saveProfile(profile,data.user);
-      if(data.session){notify(message,'Account created successfully. Opening your workspace…');await window.RMRDCAuth.routeAfterLogin();}
+      if(data.session){notify(message,existingAccount?'Portal access added to your account. Opening your workspace…':'Account created successfully. Opening your workspace…');await window.RMRDCAuth.routeAfterLogin();}
       else notify(message,'Account created. Please confirm your email, then sign in to open your workspace.');
     }catch(err){console.error(err);notify(message,err.message||'Registration could not be completed.',true)}finally{button.disabled=false;button.textContent='Create RMRDC Intelligence Account';}
   });

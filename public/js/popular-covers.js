@@ -118,14 +118,18 @@ function bindInteractions(){
 
 async function loadPopular(){
  if(!track)return;
+ track.setAttribute('aria-busy','true');
  try{
    let data=[];
    if(window.db){
       let res=await window.db.from('publications_with_stats').select('*').order('view_count',{ascending:false}).limit(12);
-      data=res.data||[];
-      if(!data.length){
-         let fb=await window.db.from('publications').select('*').limit(12);
-         data=fb.data||[];
+      if(res.error||!res.data?.length){
+         if(res.error)console.warn('Featured research view query failed; trying publications table:',res.error);
+         const fallback=await window.db.from('publications').select('*').order('year',{ascending:false}).limit(12);
+         if(fallback.error)throw fallback.error;
+         data=fallback.data||[];
+      }else{
+         data=res.data;
       }
    }
    if(!data.length){
@@ -139,7 +143,10 @@ async function loadPopular(){
    bindInteractions();
    startAnimation();
  }catch(e){
-   console.warn(e);
+   console.error('Could not load featured research outputs:',e);
+   track.innerHTML='<div class="popular-loading">Featured research is temporarily unavailable.</div>';
+ }finally{
+   track.setAttribute('aria-busy','false');
  }
 }
 

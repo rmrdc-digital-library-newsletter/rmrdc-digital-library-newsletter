@@ -1,6 +1,52 @@
 /* RMRDC v3.4.19 — Uniform page layout layer
    Keeps every major page/section on the same visual grid without touching
    the working flipbook/viewer implementation. */
+body.portal-pending {
+  visibility: hidden;
+}
+
+body.portal-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  visibility: visible;
+  background: #f7faf8;
+}
+
+body.portal-pending::after {
+  content: "";
+  position: fixed;
+  top: calc(50% - 18px);
+  left: calc(50% - 18px);
+  z-index: 2147483647;
+  width: 36px;
+  height: 36px;
+  border: 4px solid #dce8df;
+  border-top-color: #0f5a2d;
+  border-radius: 50%;
+  visibility: visible;
+  animation: auth-guard-spin .8s linear infinite;
+}
+
+.auth-guard-error {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: #f7faf8;
+  color: #153321;
+  text-align: center;
+  font-weight: 600;
+}
+
+@keyframes auth-guard-spin {
+  to { transform: rotate(360deg); }
+}
+
 :root{--layout-max:1180px;--layout-gutter:32px;--layout-section-y:72px}
 html,body{width:100%;overflow-x:hidden}
 .container,

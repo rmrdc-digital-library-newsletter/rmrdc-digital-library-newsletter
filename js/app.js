@@ -11,6 +11,7 @@ function shelfFormatAreas(pub) {
 }
 
 function openShelfDetail(pub, selectedNode) {
+  if (!pub || !selectedNode) return;
   document.querySelectorAll('.publication-card.is-selected').forEach(card => card.classList.remove('is-selected'));
   selectedNode?.classList.add('is-selected');
 
@@ -70,7 +71,8 @@ function openShelfDetail(pub, selectedNode) {
 
 const state = {
   publications: [],
-  filtered: []
+  filtered: [],
+  loading: false
 };
 
 const el = {
@@ -230,26 +232,40 @@ function renderGrid() {
 }
 
 async function fetchPublications() {
-  if (!window.db) {
-    el.results.textContent = 'Update js/config.js with your Supabase credentials to load publications.';
-    return;
-  }
+  state.loading = true;
+  try {
+    if (!window.db) {
+      el.results.textContent = 'Update js/config.js with your Supabase credentials to load publications.';
+      return;
+    }
 
-  const { data, error } = await window.db
-    .from('publications_with_stats')
-    .select('*')
-    .order('year', { ascending: false })
-    .order('created_at', { ascending: false });
+    let result = await window.db
+      .from('publications_with_stats')
+      .select('*')
+      .order('year', { ascending: false })
+      .order('created_at', { ascending: false });
 
-  if (error) {
-    console.error(error);
+    if (result.error || !result.data?.length) {
+      if (result.error) console.warn('Research-output stats query failed; trying publications table:', result.error);
+      result = await window.db
+        .from('publications')
+        .select('*')
+        .order('year', { ascending: false })
+        .order('created_at', { ascending: false });
+    }
+
+    if (result.error) throw result.error;
+    state.publications = result.data || [];
+    populateFilters(state.publications);
+    applyFilters();
+  } catch (error) {
+    console.error('Could not load research outputs:', error);
     el.results.textContent = 'Could not load publications.';
-    return;
+    el.grid.innerHTML = '';
+    el.empty.classList.add('hidden');
+  } finally {
+    state.loading = false;
   }
-
-  state.publications = data || [];
-  populateFilters(state.publications);
-  applyFilters();
 }
 
 document.querySelectorAll('.library-area-card').forEach(button => {
@@ -294,12 +310,3 @@ function changeSlide() {
 }
 
 setInterval(changeSlide, 5000);
-
-window.addEventListener('load', function () {
-  const loader = document.getElementById('loader');
-  if (!loader) return;
-
-  setTimeout(function () {
-    loader.classList.add('hide');
-  }, 500);
-});

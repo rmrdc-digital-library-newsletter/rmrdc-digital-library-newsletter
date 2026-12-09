@@ -15,11 +15,18 @@
   }
 
   async function saveResearcherProfile(user) {
+    await window.RMRDCAuth.addUserRole(user, 'researcher');
+    const { data: existing, error: existingError } = await window.db
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (existingError) throw existingError;
     const profile = {
       id: user.id,
       full_name: value('researcherName'),
       email: user.email,
-      role: 'researcher',
+      role: existing?.role && existing.role !== 'viewer' ? existing.role : 'researcher',
       organisation: value('researcherInstitution'),
       location: value('researcherLocation'),
       research_areas: value('researcherAreas')
@@ -76,7 +83,7 @@
     submit.disabled = true;
     showMessage('Creating your researcher account...');
     try {
-      const { data, error } = await window.db.auth.signUp({
+      let { data, error } = await window.db.auth.signUp({
         email: value('researcherEmail').toLowerCase(),
         password,
         options: {
@@ -97,14 +104,20 @@
           }
         }
       });
-      if (error) throw error;
-      if (!data?.user) throw new Error('The researcher account could not be created.');
-      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        throw new Error('An account with this email already exists. Please sign in instead.');
+      if (error && !/already registered|already exists/i.test(error.message || '')) throw error;
+      const existingAccount = Boolean(error) || (Array.isArray(data?.user?.identities) && data.user.identities.length === 0);
+      if (existingAccount) {
+        const signIn = await window.db.auth.signInWithPassword({
+          email: value('researcherEmail').toLowerCase(),
+          password
+        });
+        if (signIn.error) throw new Error('An account already uses this email. Sign in with its existing password to activate the researcher portal.');
+        data = signIn.data;
       }
+      if (!data?.user) throw new Error('The researcher account could not be created.');
       if (data.session) {
         await saveResearcherProfile(data.user);
-        showMessage('Account created. Opening the researcher portal...');
+        showMessage(existingAccount ? 'Researcher portal access added. Opening the researcher portal...' : 'Account created. Opening the researcher portal...');
         window.location.replace('researcher-portal.html');
       } else {
         showMessage('Account created. Confirm your email, then sign in to open the researcher portal.');

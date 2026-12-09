@@ -1,1 +1,62 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in | RMRDC</title></head><body><p>Opening the <a href="subscribe.html?tab=login">RMRDC account page</a>…</p><script>const q=new URLSearchParams(location.search);q.set('tab','login');location.replace('subscribe.html?'+q.toString())</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0f5a2d"/>
+  <title>Sign In | RMRDC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/styles.css"/>
+  <link rel="stylesheet" href="css/auth-screen.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="auth-screen">
+  <main class="auth-layout">
+    <div class="auth-welcome" aria-hidden="true">
+      <p class="auth-overline">RMRDC • NIGERIA</p>
+      <h1>Research.<br/>Industry.<br/><span>Impact.</span></h1>
+      <p>Discover knowledge. Connect ideas. Build industry.</p>
+    </div>
+
+    <section class="auth-card" aria-labelledby="loginTitle">
+      <a class="auth-brand" href="index.html" aria-label="RMRDC home">
+        <img src="assets/rmrdc-logo.png" alt="RMRDC"/>
+      </a>
+      <p class="auth-system-name">Research-to-Industry Intelligence Platform</p>
+      <div class="auth-heading">
+        <span class="auth-kicker">Secure portal access</span>
+        <h2 id="loginTitle">Welcome back</h2>
+        <p>Sign in to continue to your RMRDC workspace.</p>
+      </div>
+
+      <div id="loginMessage" class="auth-message hidden" role="status" aria-live="polite"></div>
+      <form id="loginForm" class="auth-form">
+        <div class="auth-field">
+          <label for="loginEmail">Email address</label>
+          <input id="loginEmail" type="email" name="email" autocomplete="email" placeholder="name@example.com" required/>
+        </div>
+        <div class="auth-field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required/>
+        </div>
+        <div class="auth-form-meta">
+          <span>Protected RMRDC access</span>
+          <button id="resetPasswordBtn" type="button">Forgot password?</button>
+        </div>
+        <div class="auth-actions">
+          <button class="auth-submit" type="submit">Sign in</button>
+          <a id="registerLink" class="auth-register" href="subscribe.html?tab=register">Register</a>
+        </div>
+      </form>
+
+      <p class="auth-return"><a href="index.html">← Back to the platform</a></p>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/platform-auth.js"></script>
+  <script src="js/user-auth.js"></script>
+</body>
+</html>

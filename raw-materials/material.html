@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/layout-uniformity.css">
   <link rel="stylesheet" href="css/scroll-reveal.css">
 </head>
-<body class="raw-materials-page raw-materials-page">
+<body class="raw-materials-page portal-pending">
 
 <header class="site-header">
   <div class="container nav-row">
@@ -57,7 +57,7 @@
 
   <script src="../js/site-menu.js"></script>
 <script src="../js/config.js"></script>
-  <script src="../js/supabase-client.js"></script>
+  <script src="../js/supabase-client.js"></script><script src="../js/platform-auth.js"></script><script>window.RMRDCAuth.guardPage(["library_user","researcher","investor","fabricator"]).catch(error=>{console.error("Raw-material profile authentication failed:",error);window.location.replace("../login.html")});</script>
 <script src="../js/pwa.js"></script>
   <script src="js/scroll-reveal.js"></script>
 </body>
