@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.resend-cas-email-webhook]
 verify_jwt = false
+
+[functions.ai-librarian]
+verify_jwt = false

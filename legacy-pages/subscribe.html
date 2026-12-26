@@ -17,11 +17,69 @@
       <a href="investor-portal.html">Investor Portal</a>
       <a href="fabricator-portal.html">Fabricator / Engineer</a>
       <a href="subscribe.html" class="active">Sign In / Register</a>
-      <a href="ai-librarian.html">AI Research Assistant</a>
+      <a href="ai-librarian.html">AI Librarian</a>
     <a href="user-dashboard.html">User Dashboard</a>
       </nav></div></header>
 <main class="container cas-page-layout role-registration">
-<section class="v3-card registration-card" id="account" aria-labelledby="registrationTitle"><div class="section-head"><div><p class="section-tag">Account access</p><h2 id="registrationTitle">Create your RMRDC account</h2><p class="muted">Enter your details and choose the workspace that best fits your needs.</p></div></div><div class="auth-tabs" role="tablist" aria-label="Account access"><button type="button" class="auth-tab active" data-auth-tab="register" role="tab" aria-selected="true">Create account</button><button type="button" class="auth-tab" data-auth-tab="login" role="tab" aria-selected="false">Sign in</button></div><div id="subscriptionMessage" class="notice hidden" role="status" aria-live="polite"></div><div id="registerPanel" role="tabpanel"><form id="subscriptionForm" class="stack-form"><div class="form-grid"><div class="field"><label for="subName">Full name</label><input id="subName" autocomplete="name" required></div><div class="field"><label for="subEmail">Email</label><input id="subEmail" type="email" autocomplete="email" required></div><div class="field"><label for="subOrganisation">Organisation</label><input id="subOrganisation" autocomplete="organization" required></div><div class="field"><label for="subPhone">Phone</label><input id="subPhone" type="tel" autocomplete="tel" required></div><div class="field"><label for="subLocation">Location</label><input id="subLocation" autocomplete="address-level2"></div><div class="field"><label for="subPassword">Password</label><input id="subPassword" type="password" minlength="8" autocomplete="new-password" aria-describedby="passwordHint" required><small id="passwordHint" class="field-hint">Use at least 8 characters.</small></div><div class="field"><label for="subPasswordConfirm">Confirm password</label><input id="subPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div></div><fieldset class="field portal-role-picker"><legend>Choose your portal</legend><div class="portal-role-grid"><label class="portal-role-option"><input type="radio" name="userRole" value="library_user" checked><span><strong>Library User</strong><small>Discover publications and manage research alerts</small></span></label><label class="portal-role-option"><input type="radio" name="userRole" value="researcher"><span><strong>Researcher</strong><small>Submit technologies and manage research profiles</small></span></label><label class="portal-role-option"><input type="radio" name="userRole" value="investor"><span><strong>Investor</strong><small>Explore opportunities and request engagement</small></span></label><label class="portal-role-option"><input type="radio" name="userRole" value="fabricator"><span><strong>Fabricator / Engineer</strong><small>Share capabilities and respond to opportunities</small></span></label></div></fieldset><div id="roleFields" class="form-grid"></div><div class="field" id="interestPicker"><label id="interestLabel" for="interestPickerButton">Areas of interest</label><button id="interestPickerButton" type="button" class="outline-btn"><span>Select areas of interest</span></button><div id="interestMenu" class="interest-menu hidden"></div><div id="selectedInterests" class="selected"></div><div id="otherInterestField" class="hidden"><input id="customInterests" placeholder="Describe your other interest"></div></div><label><input id="subEmailAlerts" type="checkbox" checked> Receive email alerts</label><label><input id="subWhatsappAlerts" type="checkbox"> Receive WhatsApp alerts</label><button class="btn btn-primary" type="submit">Create account</button></form><p class="muted registration-footnote">Your selected portal role is saved with your account. RMRDC staff access is assigned separately.</p></div><div id="loginPanel" class="hidden" role="tabpanel"><form id="subscriberLoginForm" class="stack-form"><div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="email" required></div><div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div><button class="btn btn-primary" type="submit">Sign in and open my portal</button><button id="resetPasswordBtn" class="btn btn-secondary" type="button">Forgot password?</button></form><div id="loginMessage" class="notice hidden" role="status" aria-live="polite"></div></div></section>
+  <section class="v3-card registration-card" id="account" aria-labelledby="registrationTitle">
+    <header class="registration-heading">
+      <div>
+        <p class="section-tag">RMRDC ACCOUNT</p>
+        <h2 id="registrationTitle">Create your account</h2>
+        <p class="muted">Set up your profile to access your RMRDC workspace.</p>
+      </div>
+      <div class="selected-portal" aria-live="polite">
+        <span>SELECTED PORTAL</span>
+        <strong id="selectedPortalName">Library User</strong>
+      </div>
+    </header>
+    <div class="auth-tabs" role="tablist" aria-label="Account access">
+      <button type="button" class="auth-tab active" data-auth-tab="register" role="tab" aria-selected="true">Create account</button>
+      <button type="button" class="auth-tab" data-auth-tab="login" role="tab" aria-selected="false">Sign in</button>
+    </div>
+    <div id="subscriptionMessage" class="notice hidden" role="status" aria-live="polite"></div>
+    <div id="registerPanel" role="tabpanel">
+      <form id="subscriptionForm" class="stack-form">
+        <input id="userRole" name="userRole" type="hidden" value="library_user">
+        <div class="form-grid">
+          <div class="field"><label for="subName">Full name</label><input id="subName" autocomplete="name" required></div>
+          <div class="field"><label for="subEmail">Email address</label><input id="subEmail" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="subOrganisation">Organisation</label><input id="subOrganisation" autocomplete="organization" required></div>
+          <div class="field"><label for="subPhone">Phone</label><input id="subPhone" type="tel" autocomplete="tel" required></div>
+          <div class="field"><label for="subLocation">Location <span class="optional-label">Optional</span></label><input id="subLocation" autocomplete="address-level2"></div>
+          <div class="field"><label for="subPassword">Password</label><input id="subPassword" type="password" minlength="8" autocomplete="new-password" aria-describedby="passwordHint" required><small id="passwordHint" class="field-hint">At least 8 characters.</small></div>
+          <div class="field"><label for="subPasswordConfirm">Confirm password</label><input id="subPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div>
+        </div>
+        <div id="roleFields" class="form-grid role-fields"></div>
+        <div class="field" id="interestPicker">
+          <label id="interestLabel" for="interestPickerButton">Areas of interest</label>
+          <div class="interest-picker-control">
+            <button id="interestPickerButton" type="button" class="outline-btn" aria-controls="interestMenu" aria-expanded="false">
+              <span>Select areas of interest</span><span class="interest-picker-caret" aria-hidden="true">⌄</span>
+            </button>
+            <div id="interestMenu" class="interest-menu hidden"></div>
+          </div>
+          <div id="selectedInterests" class="selected" aria-live="polite"></div>
+          <div id="otherInterestField" class="hidden"><label for="customInterests">Please specify your interest</label><input id="customInterests" placeholder="Describe your other interest"></div>
+        </div>
+        <div class="notification-preferences">
+          <label><input id="subEmailAlerts" type="checkbox" checked> <span>Email me relevant publication alerts</span></label>
+          <label><input id="subWhatsappAlerts" type="checkbox"> <span>Send me WhatsApp alerts</span></label>
+        </div>
+        <button class="btn btn-primary registration-submit" type="submit">Create account</button>
+      </form>
+      <p class="muted registration-footnote">RMRDC staff access is assigned separately.</p>
+    </div>
+    <div id="loginPanel" class="hidden" role="tabpanel">
+      <form id="subscriberLoginForm" class="stack-form">
+        <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="email" required></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary" type="submit">Sign in and open my portal</button>
+        <button id="resetPasswordBtn" class="btn btn-secondary" type="button">Forgot password?</button>
+      </form>
+      <div id="loginMessage" class="notice hidden" role="status" aria-live="polite"></div>
+    </div>
+  </section>
 </main>
 <script src="js/config.js?v=4"></script><script src="js/supabase-client.js?v=4"></script><script src="js/platform-auth.js?v=4"></script><script src="js/subscribe.js?v=4"></script><script src="js/subscription-ui.js?v=4"></script><script src="js/site-menu.js?v=4"></script><script src="js/pwa.js?v=4"></script>
   <script src="js/scroll-reveal.js"></script>

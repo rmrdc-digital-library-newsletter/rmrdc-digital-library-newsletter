@@ -33,7 +33,7 @@
       <a href="investor-portal.html">Investor Portal</a>
       <a href="fabricator-portal.html">Fabricator / Engineer</a>
       <a href="login.html">Sign In / Register</a>
-      <a href="ai-librarian.html">AI Research Assistant</a>
+      <a href="ai-librarian.html">AI Librarian</a>
     </nav>
     </div>
   </header>
@@ -76,7 +76,7 @@
       </section>
       <div class="sidebar-actions viewer-actions-secondary">
         <button id="savePublicationBtn" class="btn btn-secondary" type="button">Save to dashboard</button>
-        <button id="aiSummaryBtn" class="btn btn-secondary" type="button" aria-controls="viewerAiChatPanel" aria-expanded="false">Chat with AI</button>
+        <button id="aiSummaryBtn" class="btn btn-secondary" type="button" aria-controls="viewerAiChatPanel" aria-expanded="false">Chat with AI Librarian</button>
       </div>
       <div class="sidebar-actions">
         <a id="viewFullBtn" class="btn btn-secondary" target="_blank" rel="noopener">View Full</a>
@@ -141,15 +141,15 @@
   <section id="viewerAiChatPanel" class="container viewer-ai-chat-panel hidden" aria-labelledby="viewerAiChatTitle" aria-hidden="true">
     <div class="viewer-ai-chat-card card">
       <div class="section-head">
-        <div><p class="section-tag">AI Assistant</p><h2 id="viewerAiChatTitle">Ask about this publication</h2></div>
+        <div><p class="section-tag">AI Librarian</p><h2 id="viewerAiChatTitle">Ask AI Librarian about this publication</h2></div>
         <button id="viewerAiClose" class="btn btn-secondary" type="button">Close chat</button>
       </div>
       <p id="viewerAiContext" class="muted">Questions are answered using indexed RMRDC research evidence.</p>
       <div id="viewerAiMessages" class="viewer-ai-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
       <form id="viewerAiForm" class="viewer-ai-form">
-        <label class="visually-hidden" for="viewerAiInput">Ask a question about this publication</label>
-        <input id="viewerAiInput" type="text" maxlength="1000" placeholder="Ask a question about this publication…" autocomplete="off" required>
-        <button class="btn btn-primary" type="submit">Send</button>
+        <label class="visually-hidden" for="viewerAiInput">Ask AI Librarian about this publication</label>
+        <input id="viewerAiInput" type="text" maxlength="1000" placeholder="Ask AI Librarian about this publication…" autocomplete="off" required>
+        <button class="btn btn-primary" type="submit">Ask AI Librarian</button>
       </form>
     </div>
   </section>
@@ -164,7 +164,7 @@
   <script src="js/config.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/user-features.js"></script>
-  <script type="module" src="js/viewer.js?v=2"></script>
+  <script type="module" src="js/viewer.js?v=3"></script>
   <script src="js/scroll-reveal.js"></script>
 </body>
 </html>

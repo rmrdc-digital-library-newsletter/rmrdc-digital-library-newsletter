@@ -11,6 +11,7 @@ alter table public.publications
   add column if not exists publication_format text not null default 'pdf',
   add column if not exists preview_page_limit integer,
   add column if not exists pdf_path text,
+  add column if not exists gemini_document_name text,
   add column if not exists preview_url text,
   add column if not exists ebook_url text,
   add column if not exists ebook_entry text,
@@ -36,6 +37,17 @@ alter table public.publications
 alter table public.publications
   add constraint publications_publication_format_check
   check (publication_format in ('pdf', 'html'));
+
+drop policy if exists "staff delete publications" on public.publications;
+create policy "staff delete publications"
+  on public.publications for delete to authenticated
+  using (
+    exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role in ('admin', 'editor')
+    )
+  );
+grant delete on public.publications to authenticated;
 
 insert into storage.buckets (id, name, public)
 values

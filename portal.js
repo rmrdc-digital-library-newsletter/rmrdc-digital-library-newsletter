@@ -12,6 +12,24 @@ async function openOpportunity(title){
  modal.dataset.technologyId=row?.dataset.opportunityId||'';
  window.__currentOpportunityId=modal.dataset.technologyId||null;
  modal.classList.remove('hidden');
+ const canvasLink=modal.querySelector('#investorLeanCanvasLink');
+ const canvasStatus=modal.querySelector('#investorLeanCanvasStatus');
+ if(canvasLink){
+  canvasLink.hidden=true;
+  if(canvasStatus)canvasStatus.textContent='Checking approved opportunity availability…';
+  try{
+   if(!window.db)throw new Error('Investor data service is unavailable.');
+   let query=window.db.from('public_technology_opportunities').select('id');
+   query=row?.dataset.opportunityId?query.eq('id',row.dataset.opportunityId):query.eq('title',title);
+   const {data,error}=await query.maybeSingle();
+   if(error)throw error;
+   if(data?.id){modal.dataset.technologyId=data.id;window.__currentOpportunityId=data.id;canvasLink.href=`investor-opportunity.html?id=${encodeURIComponent(data.id)}`;canvasLink.hidden=false;if(canvasStatus)canvasStatus.textContent='Evidence-based Lean Canvas for this approved opportunity.'}
+   else if(canvasStatus)canvasStatus.textContent='Lean Canvas is available for approved database opportunities.';
+  }catch(error){
+   console.error('Investor Lean Canvas availability check failed:',error);
+   if(canvasStatus)canvasStatus.textContent='Lean Canvas availability could not be checked. Please retry.';
+  }
+ }
  const subscribed=window.RMRDCWorkflow?await window.RMRDCWorkflow.activeSubscription():false;
  modal.querySelectorAll('.intel-pane').forEach(p=>{p.classList.toggle('rti-locked',!subscribed);p.querySelectorAll('.data-list,.intel-grid,.sub-chart,.real-ng-map,.researcher-mini,.choice-grid,.readiness-row,.badge-row').forEach(x=>x.classList.toggle('rti-sensitive-content',!subscribed))});
  let gate=modal.querySelector('.rti-modal-gate');

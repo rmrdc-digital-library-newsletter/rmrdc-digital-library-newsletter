@@ -69,9 +69,15 @@ supabase functions deploy generate-publication-profile
 
 The Auto Fill action extracts text from sampled pages across the PDF, including its opening and closing pages. It retrieves field-specific evidence before asking Gemini for the abstract and research profile; unsupported fields remain empty. Scanned PDFs can still upload and be OCR-indexed when the OCR worker is configured, but require searchable text for pre-upload autofill. API keys stay server-side.
 
-## Publication RAG Assistant
+## AI Librarian (Publication RAG)
 
-The publication assistant combines the canonical publication/Research Intelligence record, page-level chunks, PostgreSQL full-text matching, and 384-dimensional `sentence-transformers/all-MiniLM-L6-v2` embeddings. Gemini Flash generates the final evidence-grounded answer and citations. The embeddings and Gemini keys are only used by Supabase Edge Functions.
+AI Librarian combines the canonical publication/Research Intelligence record, page-level chunks, PostgreSQL full-text matching, and 384-dimensional `sentence-transformers/all-MiniLM-L6-v2` embeddings. Gemini generates evidence-grounded answers, source citations, and relevant next-step recommendations. Citation links open the cited publication at the matching page where available. Embeddings are used by Supabase Edge Functions; Gemini keys remain server-side in Supabase and Netlify Functions.
+
+AI Librarian is available without an account. Its Edge Function accepts public requests, so configure provider quotas and monitor anonymous usage to manage AI-service costs.
+
+Users can attach one PDF of up to 50 MB to chat alongside the RMRDC catalog. Gemini-hosted user files expire automatically after 48 hours. Configure `GEMINI_API_KEY` in Netlify's environment variables for `start-pdf-upload`, as well as in Supabase Edge Function secrets for chat; neither function returns the key to the browser.
+
+Admin PDF uploads are indexed into the permanent Gemini File Search Store after their existing Supabase Storage and publication-row saves complete. Set these Netlify function environment variables: `GEMINI_API_KEY`, `GEMINI_FILE_SEARCH_STORE_NAME` (`fileSearchStores/<id>`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The Gemini key and store name must also be set as Supabase Edge Function secrets for Librarian retrieval. Admin functions verify the bearer token against Supabase Auth and the caller's `profiles.role` (`admin` or `editor`) before allowing File Search uploads or deletes. If not already applied, run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add `gemini_document_name` and the staff delete policy.
 
 Configure these Supabase Edge Function secrets:
 
@@ -80,9 +86,10 @@ Configure these Supabase Edge Function secrets:
 - `PADDLEOCR_SERVICE_URL` and `PADDLEOCR_WORKER_SECRET` for the existing private OCR worker.
 - `SUPABASE_STORAGE_HOST` for the worker's allowed Supabase Storage hostname.
 - `GEMINI_API_KEY` and optionally `GEMINI_MODEL` for grounded answer generation.
+- `GEMINI_FILE_SEARCH_STORE_NAME` in `fileSearchStores/<id>` format for permanent RMRDC File Search retrieval.
 - `CORS_ALLOWED_ORIGINS` including local development and deployed site origins.
 
-Deploy the assistant and indexing functions:
+Deploy AI Librarian and indexing functions:
 
 ```powershell
 supabase functions deploy ai-librarian
@@ -112,32 +119,56 @@ Keep the production site URL in `SITE_URL`, because other Edge Functions may rel
 
 ## Publication email notifications
 
-Run `supabase/email-setup.sql` in the Supabase SQL Editor. It creates and upgrades the subscriber preferences and notification log schema used by the upload alert function. Then configure a Resend API key and a sender address on a verified Resend domain, and deploy the function:
+Run `supabase/email-setup.sql` in the Supabase SQL Editor. It creates and upgrades subscriber preferences, notification logs, and the one-time welcome-email state. It also installs the auth-user trigger used to mark only newly created accounts as eligible for a welcome email. Existing profiles remain ineligible and are not emailed in bulk. Configure these environment variables in the Netlify site settings (do not put them in browser code):
 
-```powershell
-supabase secrets set RESEND_API_KEY="re_..." NOTIFICATION_FROM_EMAIL="RMRDC Digital Library <alerts@your-verified-domain>" SITE_URL="https://rmrdc-cas.netlify.app"
-supabase secrets set CORS_ALLOWED_ORIGINS="https://rmrdc-cas.netlify.app,http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501"
-supabase secrets set CAS_CAMPAIGN_CRON_SECRET="USE-A-LONG-RANDOM-VALUE"
-supabase functions deploy send-publication-email
+```text
+RESEND_API_KEY=re_...
+EMAIL_FUNCTION_TOKEN=<long-random-server-only-token>
 ```
 
-Supabase supplies `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. New public registrations are added to the subscriber list from their selected interests and email-alert preference, including when email confirmation is enabled. In **Admin → Subscribers**, administrators can view the full list and enable or disable publication-email delivery for each person. An alert is sent only when the subscriber has opted in, admin delivery is enabled, the subscriber is active, and at least one selected research area matches the publication. The Alert Notifications area also includes a newsletter composer: send to all eligible subscribers, filter by research area, or choose individual recipients; preview and test the message; then send now or schedule it. Campaigns are stored in a durable queue, retried on provider failures, and include unsubscribe links. After upload, the admin page reports email and WhatsApp delivery counts and surfaces delivery errors. WhatsApp alerts additionally require `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and an approved `WHATSAPP_TEMPLATE_NAME` template. A successful function response confirms provider acceptance, not inbox placement.
+Configure the same token for Supabase Edge Functions:
+
+```powershell
+supabase secrets set EMAIL_FUNCTION_TOKEN="<same-long-random-token>" NETLIFY_EMAIL_ENDPOINT="https://rmrdc-cas.com.ng/.netlify/functions/send-email" SITE_URL="https://rmrdc-cas.com.ng"
+supabase secrets set CORS_ALLOWED_ORIGINS="https://rmrdc-cas.com.ng,http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501"
+supabase secrets set CAS_CAMPAIGN_CRON_SECRET="USE-A-LONG-RANDOM-VALUE"
+```
+
+The Netlify email function keeps `RESEND_API_KEY` server-side and requires `EMAIL_FUNCTION_TOKEN`; set that same token as a Supabase secret so Edge Functions can call the authenticated Netlify endpoint. The sender is fixed to `RMRDC CAS <noreply@rmrdc-cas.com.ng>`. Do not expose either secret in browser code. Supabase supplies `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions.
+
+To send Supabase sign-up confirmation and password-reset emails through Resend, configure custom SMTP in **Supabase Dashboard → Authentication → SMTP Settings**:
+
+- Host: `smtp.resend.com`
+- Port: `465` (SSL) or `587` (STARTTLS)
+- Username: `resend`
+- Password: your Resend API key (enter it only in the dashboard)
+- Sender email: `noreply@rmrdc-cas.com.ng`
+- Sender name: `RMRDC CAS`
+
+New public accounts receive one welcome email after their email is confirmed and they first sign in. Failed sends can retry at a later sign-in; successful sends are recorded and not repeated. The SQL trigger marks only new accounts eligible. New registrations are also added to the subscriber list using their selected interests and email-alert preference. In **Admin → Subscribers**, administrators can enable or disable publication-email delivery for each person. Publication alerts require the user's opt-in, admin delivery enabled, an active subscription, and a matching research area. The Alert Notifications area includes a newsletter composer for eligible subscribers, research-area filters, individual recipients, previews, test messages, immediate delivery, or scheduling. Campaigns are queued, retried on provider failures, and include unsubscribe links. After upload, the admin page reports email and WhatsApp delivery counts and surfaces delivery errors. WhatsApp alerts additionally require `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and an approved `WHATSAPP_TEMPLATE_NAME` template. A successful function response confirms provider acceptance, not inbox placement.
+
+Set `ADMIN_EMAIL` as a Supabase Edge Function secret for enquiry notifications. Set `RMRDC_STAFF_EMAILS` to the comma-separated staff recipients for technology-workflow notifications; if omitted, the workflow uses `ADMIN_EMAIL`.
+
+The Netlify endpoint is server-to-server only. It accepts `POST /.netlify/functions/send-email` with `to`, `subject`, and `html` and/or `text`, and requires `Authorization: Bearer <EMAIL_FUNCTION_TOKEN>`. Do not call it from browser code or expose the shared token.
 
 Deploy the campaign and unsubscribe functions alongside the publication alert function:
 
 ```powershell
+supabase functions deploy notify-enquiry
+supabase functions deploy notify-publication-subscribers
+supabase functions deploy notify-technology-workflow
+supabase functions deploy send-cas-bulletin
 supabase functions deploy send-cas-email-campaigns
 supabase functions deploy cas-email-unsubscribe
 supabase functions deploy resend-cas-email-webhook
 supabase functions deploy send-publication-email
+supabase functions deploy send-welcome-email
 supabase functions deploy create-research-user
 ```
 
 For campaign delivery analytics, add a Resend webhook pointing to `https://YOUR-PROJECT.supabase.co/functions/v1/resend-cas-email-webhook`. Subscribe to `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, `email.failed`, and `email.suppressed`. Copy its signing secret from Resend and set it in Supabase with `supabase secrets set RESEND_WEBHOOK_SECRET="whsec_..."`. The endpoint verifies the Svix signature against the raw request and ignores duplicate event IDs.
 
-Set `CAS_CAMPAIGN_FROM_EMAIL` to the campaign sender on your verified campaign domain (for example, `RMRDC CAS <newsletter@campaigns.your-domain>`). This keeps campaign-specific tracking configuration separate from other application emails.
-
-Open and click events require tracking to be enabled for the sending domain in Resend's domain configuration. Configure and verify the tracking subdomain there before expecting engagement counts. Resend applies tracking settings at the sending-domain level; use a dedicated, verified campaign sending domain and set `CAS_CAMPAIGN_FROM_EMAIL="RMRDC CAS <newsletter@campaigns.your-domain>"` so campaign tracking does not change transactional email behavior. Open counts are approximate because mail privacy features can block or prefetch tracking pixels; delivered/opened/clicked totals count unique recipients, while each recipient row also shows event counts.
+Open and click events require tracking to be enabled for the verified sending domain in Resend's domain configuration. Open counts are approximate because mail privacy features can block or prefetch tracking pixels; delivered/opened/clicked totals count unique recipients, while each recipient row also shows event counts.
 
 To process scheduled campaigns and drain large immediate sends, enable the Supabase `pg_cron`, `pg_net`, and Vault extensions. Set `CAS_CAMPAIGN_CRON_SECRET` in Edge Function secrets to a long random value. Store the same value, your project URL, and your Supabase anon/publishable key in Vault, then run `supabase/cas-email-scheduler.sql`:
 
@@ -201,20 +232,23 @@ Use the **Project URL** and **anon public key** from **Supabase > Settings > API
 
 ---
 
-## Step 6 — Connect GitHub to Netlify
+## Step 6 — Configure GitHub Actions deployment
 
-1. In Netlify, choose **Add new site**.
-2. Select **Import an existing project**.
-3. Connect GitHub and select your repository.
-4. Build settings:
-   - Build command: leave empty
-   - Publish directory: `.`
-5. Deploy.
+The workflow in `.github/workflows/deploy.yml` runs tests and a production build on pull requests to `main`. A push to `main`, or a manual run from **Actions → Production deployment**, deploys the site to Netlify and then deploys the listed Supabase Edge Functions.
 
-After deployment, your site will have URLs similar to:
+Add these GitHub repository secrets under **Settings → Secrets and variables → Actions**:
 
-- `https://your-site.netlify.app/`
-- `https://your-site.netlify.app/admin/`
+- `NETLIFY_AUTH_TOKEN` — a Netlify personal access token.
+- `NETLIFY_SITE_ID` — the production site's API ID from Netlify site settings.
+- `SUPABASE_ACCESS_TOKEN` — a Supabase access token with permission to deploy Edge Functions.
+
+Before deploying, configure the runtime secrets in their hosting services. Netlify needs `RESEND_API_KEY` and `EMAIL_FUNCTION_TOKEN`; Supabase Edge Functions need the matching `EMAIL_FUNCTION_TOKEN` and `NETLIFY_EMAIL_ENDPOINT`. Keep the shared token identical in both services, and never put provider secrets in frontend code or repository files.
+
+The workflow deploys application code and the selected Edge Functions; it does not execute SQL scripts. Apply any required database SQL changes in the Supabase SQL Editor before the first production deployment. GitHub Actions will deploy only after verification succeeds.
+
+## Smoke tests
+
+Run `npm run test:smoke` to start a local Next.js server and check key portal routes, login portal selection, researcher login handoff, PDF upload validation and chat attachment behavior, and 404 handling.
 
 ---
 
@@ -342,10 +376,11 @@ For real payment processing, connect the subscription activation workflow to the
 
 1. Keep the existing v2.9 schema and working portals.
 2. Run `sql/SUPABASE_RESEARCH_TO_INDUSTRY_V3_UPGRADE.sql`.
-3. Verify RLS policies with test accounts for Admin, Editor, Researcher, Investor and Fabricator.
-4. Create/approve technology opportunity records.
-5. Activate subscriptions through the chosen billing workflow.
-6. Test the complete pathway: Researcher → Technology → RMRDC Validation → Investor Match → Interest → Fabricator/Engineer → Dealroom → Commercialisation.
+3. Run `sql/SUPABASE_PUBLIC_RESEARCHER_PORTFOLIO.sql` to enable public researcher profiles containing approved opportunities only.
+4. Verify RLS policies with test accounts for Admin, Editor, Researcher, Investor and Fabricator.
+5. Create/approve technology opportunity records.
+6. Activate subscriptions through the chosen billing workflow.
+7. Test the complete pathway: Researcher → Technology → RMRDC Validation → Investor Match → Interest → Fabricator/Engineer → Dealroom → Commercialisation.
 
 ### Governance note
 

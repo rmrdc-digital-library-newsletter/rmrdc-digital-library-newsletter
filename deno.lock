@@ -6,7 +6,6 @@
     "npm:@types/node@^26.6.5": "26.6.6",
     "npm:@types/react-dom@^19.3.0": "19.3.0_@types+react@19.3.0",
     "npm:@types/react@19.3.0": "19.3.0",
-    "npm:next@^15.5.6": "15.5.29_react@19.3.1_react-dom@19.3.1",
     "npm:react-dom@^19.1.0": "19.3.1_react@19.3.1",
     "npm:react@^19.1.0": "19.3.1",
     "npm:typescript@^5.9.2": "5.9.3"
@@ -443,11 +442,16 @@
         "npm:@types/node@^26.6.5",
         "npm:@types/react-dom@^19.3.0",
         "npm:@types/react@19.3.0",
-        "npm:next@^15.5.6",
+        "npm:next@^15.5.31",
         "npm:react-dom@^19.1.0",
         "npm:react@^19.1.0",
+        "npm:resend@^6.51.2",
         "npm:typescript@^5.9.2"
-      ]
+      ],
+      "overrides": {
+        "postcss": "^8.5.35",
+        "semver": "^7.8.6"
+      }
     }
   }
 }

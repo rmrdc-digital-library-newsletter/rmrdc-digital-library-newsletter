@@ -9,7 +9,7 @@
     button.className = 'outline-btn';
     button.type = 'button';
     button.dataset.technologyAi = 'true';
-    button.textContent = 'Ask AI';
+    button.textContent = 'Ask AI Librarian';
     button.addEventListener('click', openChat);
     actions.appendChild(button);
   }
@@ -25,7 +25,7 @@
     const dialog = document.createElement('div');
     dialog.id = 'technologyAiDialog';
     dialog.className = 'gate-modal';
-    dialog.innerHTML = '<div class="gate-box" style="max-width:620px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0">Ask AI about this technology</h2><button type="button" class="outline-btn" data-ai-close>Close</button></div><p>Answers use only access-authorized RMRDC document evidence and include source pages where available.</p><form data-ai-form><input required placeholder="Ask about raw materials, TRL, process, markets or IP" style="width:100%;padding:11px;border:1px solid #dce5e0;border-radius:7px"><button class="primary-btn" style="margin-top:10px">Ask</button></form><div data-ai-answer style="white-space:pre-wrap;margin-top:14px;color:#46564d"></div></div>';
+    dialog.innerHTML = '<div class="gate-box" style="max-width:620px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 style="margin:0">Ask AI Librarian about this technology</h2><button type="button" class="outline-btn" data-ai-close>Close</button></div><p>Answers use access-authorized RMRDC document evidence and include source pages where available.</p><form data-ai-form><input required placeholder="Ask about raw materials, TRL, process, markets or IP" style="width:100%;padding:11px;border:1px solid #dce5e0;border-radius:7px"><button class="primary-btn" style="margin-top:10px">Ask AI Librarian</button></form><div data-ai-answer style="white-space:pre-wrap;margin-top:14px;color:#46564d"></div></div>';
     document.body.appendChild(dialog);
     dialog.querySelector('[data-ai-close]').addEventListener('click', () => dialog.classList.add('hidden'));
     dialog.querySelector('[data-ai-form]').addEventListener('submit', async (event) => {

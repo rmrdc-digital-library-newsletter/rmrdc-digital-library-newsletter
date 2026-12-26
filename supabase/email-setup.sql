@@ -7,7 +7,16 @@ alter table public.profiles
   add column if not exists email text,
   add column if not exists organisation text,
   add column if not exists research_areas text[] not null default '{}',
-  add column if not exists email_notifications boolean not null default true;
+  add column if not exists email_notifications boolean not null default true,
+  add column if not exists welcome_email_status text not null default 'not_eligible',
+  add column if not exists welcome_email_claimed_at timestamptz,
+  add column if not exists welcome_email_sent_at timestamptz;
+
+alter table public.profiles
+  drop constraint if exists profiles_welcome_email_status_check;
+alter table public.profiles
+  add constraint profiles_welcome_email_status_check
+  check (welcome_email_status in ('not_eligible', 'pending', 'sending', 'failed', 'sent'));
 
 -- Public signups become subscribers as soon as their account is created,
 -- including when email confirmation is required before the first sign-in.
@@ -31,7 +40,8 @@ declare
   );
 begin
   insert into public.profiles (
-    id, full_name, role, email, organisation, research_areas, email_notifications
+    id, full_name, role, email, organisation, research_areas, email_notifications,
+    welcome_email_status
   ) values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', new.email),
@@ -39,7 +49,8 @@ begin
     new.email,
     new.raw_user_meta_data->>'organisation',
     coalesce(interests, '{}'::text[]),
-    coalesce(new.raw_user_meta_data->>'email_alerts', 'true') <> 'false'
+    coalesce(new.raw_user_meta_data->>'email_alerts', 'true') <> 'false',
+    'pending'
   )
   on conflict (id) do update set
     email = excluded.email,
@@ -417,26 +428,33 @@ grant select on public.cas_email_campaigns, public.cas_email_campaign_recipients
 grant all on public.cas_email_campaigns, public.cas_email_campaign_recipients to service_role;
 grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 
-create or replace function public.get_matching_research_subscribers(pub_id uuid)
+drop function if exists public.get_matching_research_subscribers(uuid);
+create function public.get_matching_research_subscribers(pub_id uuid)
 returns table (
   subscriber_id uuid,
   full_name text,
   email text,
   organisation text,
-  research_areas text[]
+  research_areas text[],
+  unsubscribe_token uuid
 )
 language sql
 security definer
 set search_path = public
 as $$
-  select s.id, s.full_name, s.email, s.organisation, s.research_areas
+  select s.id, s.full_name, s.email, s.organisation, s.research_areas, s.unsubscribe_token
   from public.research_subscribers s
   join public.publications p on p.id = pub_id
   where s.is_active = true
+    and s.email_notifications = true
+    and s.admin_email_enabled = true
     and coalesce(array_length(s.research_areas, 1), 0) > 0
     and coalesce(array_length(p.research_areas, 1), 0) > 0
     and s.research_areas && p.research_areas;
 $$;
+
+revoke all on function public.get_matching_research_subscribers(uuid) from public, anon, authenticated;
+grant execute on function public.get_matching_research_subscribers(uuid) to service_role;
 
 create or replace function public.sync_research_subscriber_from_profile()
 returns trigger
@@ -477,3 +495,52 @@ create trigger trg_sync_research_subscriber_from_profile
   after insert or update of full_name, email, organisation, research_areas, email_notifications
   on public.profiles
   for each row execute procedure public.sync_research_subscriber_from_profile();
+
+create or replace function public.claim_cas_welcome_email(p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  update public.profiles
+  set welcome_email_status = 'sending',
+      welcome_email_claimed_at = now()
+  where id = p_user_id
+    and (
+      welcome_email_status in ('pending', 'failed')
+      or (
+        welcome_email_status = 'sending'
+        and welcome_email_claimed_at < now() - interval '10 minutes'
+      )
+    );
+  return found;
+end;
+$function$;
+
+create or replace function public.finish_cas_welcome_email(p_user_id uuid, p_sent boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  update public.profiles
+  set welcome_email_status = case when p_sent then 'sent' else 'failed' end,
+      welcome_email_claimed_at = null,
+      welcome_email_sent_at = case
+        when p_sent then coalesce(welcome_email_sent_at, now())
+        else null
+      end
+  where id = p_user_id and welcome_email_status = 'sending';
+
+  if not found then
+    raise exception 'Welcome email claim was not found for this account.';
+  end if;
+end;
+$function$;
+
+revoke all on function public.claim_cas_welcome_email(uuid) from public, anon, authenticated;
+revoke all on function public.finish_cas_welcome_email(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.claim_cas_welcome_email(uuid) to service_role;
+grant execute on function public.finish_cas_welcome_email(uuid, boolean) to service_role;

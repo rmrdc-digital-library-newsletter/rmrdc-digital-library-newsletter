@@ -294,6 +294,12 @@
       throw new Error('Your session has expired. Please sign in again.');
     }
     await ensureProfileFromMetadata(user);
+    try {
+      const {error}=await window.db.functions.invoke('send-welcome-email');
+      if(error)throw error;
+    } catch(error) {
+      console.warn('Welcome email could not be sent:',error);
+    }
     const requested= new URLSearchParams(window.location.search).get('next');
     const requestedPath=requested?.split(/[?#]/)[0]?.replace(/^\/+/,'');
     const requestedRouteRole=Object.keys(ROLE_ROUTES).find(role=>ROLE_ROUTES[role]===requestedPath);
@@ -314,12 +320,12 @@
       (requestedRouteRole&&identity.roles?.includes(requestedRouteRole)) ||
       (rawMaterialsPath&&identity.roles?.some(isPortalRole))
     ) ? requested : '';
-    if(safeRequested){window.location.href=safeRequested;return identity;}
+    if(safeRequested){window.location.replace(safeRequested);return identity;}
     const redirectRole=requestedPortalRole&&identity.roles?.includes(requestedPortalRole)?requestedPortalRole:identity.role;
     if(identity && ROLE_ROUTES[redirectRole]) {
       const currentPath = window.location.pathname.split('/').pop() || 'index.html';
       if(['login.html','login','subscribe.html','subscribe','index.html',''].includes(currentPath)) {
-        window.location.href=ROLE_ROUTES[redirectRole];
+        window.location.replace(ROLE_ROUTES[redirectRole]);
       }
     }
     if(!identity || !ROLE_ROUTES[redirectRole]) throw new Error('Your account role is not configured for a portal.');

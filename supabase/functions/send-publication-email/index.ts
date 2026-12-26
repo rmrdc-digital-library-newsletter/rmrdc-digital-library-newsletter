@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeHtml } from "../_shared/email-content.ts";
+import { sendTransactionalEmail } from "../_shared/netlify-email.ts";
 
 const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -89,16 +91,10 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SERVICE_ROLE_KEY");
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-
     const whatsappToken = Deno.env.get("WHATSAPP_TOKEN");
     const whatsappPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const whatsappTemplateName =
       Deno.env.get("WHATSAPP_TEMPLATE_NAME") || "new_publication_alert";
-
-    const fromEmail =
-      Deno.env.get("NOTIFICATION_FROM_EMAIL") ||
-      "RMRDC Digital Library <onboarding@resend.dev>";
 
     const siteUrl = normalizeSiteUrl(Deno.env.get("SITE_URL"));
 
@@ -221,59 +217,42 @@ serve(async (req) => {
       const html = `
         <div style="font-family:Arial,sans-serif;line-height:1.6;color:#153321;max-width:680px">
           <h2 style="color:#0f5a2d;margin-bottom:8px">New RMRDC publication in your research area</h2>
-          <p>Dear ${subscriber.full_name || "Researcher"},</p>
+          <p>Dear ${escapeHtml(subscriber.full_name || "Researcher")},</p>
           <p>A new publication has been added to the RMRDC Digital Library that matches your research preferences.</p>
-          <h3 style="margin-bottom:4px">${publication.title}</h3>
+          <h3 style="margin-bottom:4px">${escapeHtml(publication.title)}</h3>
           <p>
-            <strong>Authors:</strong> ${publication.authors || "N/A"}<br>
-            <strong>Type:</strong> ${publication.type || "Publication"}<br>
-            <strong>Year:</strong> ${publication.year || "N/A"}<br>
-            <strong>Matched area(s):</strong> ${matchedAreas.join(", ") || "Your selected preferences"}
+            <strong>Authors:</strong> ${escapeHtml(publication.authors || "N/A")}<br>
+            <strong>Type:</strong> ${escapeHtml(publication.type || "Publication")}<br>
+            <strong>Year:</strong> ${escapeHtml(publication.year || "N/A")}<br>
+            <strong>Matched area(s):</strong> ${escapeHtml(matchedAreas.join(", ") || "Your selected preferences")}
           </p>
-          <p>${publication.abstract || ""}</p>
-          <p>${paidText}</p>
+          <p>${escapeHtml(publication.abstract || "")}</p>
+          <p>${escapeHtml(paidText)}</p>
           ${
             viewUrl
-              ? `<p><a href="${viewUrl}" style="display:inline-block;background:#0f5a2d;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Open publication</a></p>`
+              ? `<p><a href="${escapeHtml(viewUrl)}" style="display:inline-block;background:#0f5a2d;color:#ffffff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Open publication</a></p>`
               : ""
           }
           <p style="color:#5c6f63;font-size:13px">RMRDC Digital Library</p>
-          <p style="color:#5c6f63;font-size:12px"><a href="${unsubscribeUrl}">Unsubscribe from publication emails</a></p>
+          <p style="color:#5c6f63;font-size:12px"><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe from publication emails</a></p>
         </div>
       `;
 
       const subscriberErrors: Array<{ channel: string; recipient: string; message: string }> = [];
       let subscriberSent = 0;
 
-      if (wantsEmail && subscriber.email && !resendApiKey) {
-        const item = { channel: "email", recipient: subscriber.email, message: "RESEND_API_KEY is not configured." };
-        subscriberErrors.push(item);
-        errors.push(item);
-      } else if (wantsEmail && subscriber.email && resendApiKey) {
+      if (wantsEmail && subscriber.email) {
         try {
-          const emailResponse = await fetch("https://api.resend.com/emails", {
-            method: "POST",
+          await sendTransactionalEmail({
+            to: subscriber.email,
+            subject: `New RMRDC publication: ${publication.title}`,
+            html,
             headers: {
-              Authorization: `Bearer ${resendApiKey}`,
-              "Content-Type": "application/json",
-              "Idempotency-Key": `cas-publication/${publication.id}/${subscriber.id}/email`,
+              "List-Unsubscribe": `<${unsubscribeUrl}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             },
-            body: JSON.stringify({
-              from: fromEmail,
-              to: [subscriber.email],
-              subject: `New RMRDC publication: ${publication.title}`,
-              html,
-              headers: {
-                "List-Unsubscribe": `<${unsubscribeUrl}>`,
-                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-              },
-            }),
+            idempotencyKey: `cas-publication/${publication.id}/${subscriber.id}/email`,
           });
-
-          if (!emailResponse.ok) {
-            const detail = await emailResponse.text();
-            throw new Error(detail || `Resend failed with status ${emailResponse.status}`);
-          }
 
           emailSent += 1;
           subscriberSent += 1;

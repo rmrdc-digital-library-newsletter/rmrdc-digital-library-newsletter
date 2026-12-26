@@ -1,5 +1,12 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendTransactionalEmail } from "../_shared/netlify-email.ts";
+
+type CampaignAdminClient = ReturnType<typeof createClient<any>>;
+
+declare const EdgeRuntime: {
+  waitUntil(promise: Promise<unknown>): void;
+};
 
 const origins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "https://rmrdc-cas.netlify.app,http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501")
   .split(",").map((value) => value.trim()).filter(Boolean);
@@ -35,28 +42,21 @@ function campaignHtml(name: string, body: string, unsubscribeUrl: string) {
 }
 
 async function sendEmail(to: string, subject: string, html: string, unsubscribeUrl?: string, idempotencyKey?: string) {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) throw new Error("RESEND_API_KEY is not configured.");
-  const from = Deno.env.get("CAS_CAMPAIGN_FROM_EMAIL") || Deno.env.get("NOTIFICATION_FROM_EMAIL") || "RMRDC Digital Library <onboarding@resend.dev>";
   const headers: Record<string, string> = {};
   if (unsubscribeUrl) {
     headers["List-Unsubscribe"] = `<${unsubscribeUrl}>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`, "Content-Type": "application/json",
-      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
-    },
-    body: JSON.stringify({ from, to: [to], subject, html, ...(Object.keys(headers).length ? { headers } : {}) }),
+  return await sendTransactionalEmail({
+    to,
+    subject,
+    html,
+    ...(Object.keys(headers).length ? { headers } : {}),
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.message || data?.name || `Resend failed with status ${response.status}`);
-  return data;
 }
 
-async function sendBatch(admin: ReturnType<typeof createClient>, campaignId?: string) {
+async function sendBatch(admin: CampaignAdminClient, campaignId?: string) {
   const now = new Date().toISOString();
   let campaignsQuery = admin.from("cas_email_campaigns").select("*")
     .in("status", ["queued", "sending"]).lte("scheduled_at", now)
@@ -176,13 +176,11 @@ serve(async (req) => {
     }
     if (cronAuthorized) throw new Error("Scheduled processing credentials cannot create or test campaigns.");
 
-    const resendKey = Deno.env.get("RESEND_API_KEY");
     if (action === "send_test") {
       const email = String(body.email || "").trim().toLowerCase();
       const subject = String(body.subject || "").trim();
       const message = String(body.message || "").trim();
       const name = String(body.campaign_name || "RMRDC CAS test").trim();
-      if (!resendKey) throw new Error("RESEND_API_KEY is not configured.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid test email address.");
       if (!subject || !message) throw new Error("Enter an email subject and message before sending a test.");
       const html = `<div style="font-family:Arial,sans-serif;line-height:1.65;color:#153321;max-width:680px;margin:auto"><div style="white-space:pre-wrap">${escapeHtml(message).replace(/\n/g, "<br>")}</div><hr><p style="font-size:12px;color:#64736a">${escapeHtml(name)} · RMRDC Digital Library (test email)</p></div>`;
@@ -191,7 +189,6 @@ serve(async (req) => {
     }
 
     if (action === "retry_failed") {
-      if (!resendKey) throw new Error("RESEND_API_KEY is not configured.");
       const campaignId = String(body.campaign_id || "");
       if (!campaignId) throw new Error("Campaign ID is required.");
       const { data: campaign, error: campaignError } = await admin.from("cas_email_campaigns")
@@ -218,7 +215,6 @@ serve(async (req) => {
       const areas = normalizeAreas(body.areas);
       const selectedIds = [...new Set((Array.isArray(body.subscriber_ids) ? body.subscriber_ids : []).map(String))];
       if (!campaignName || !subject || !bodyText) throw new Error("Campaign name, subject, and message are required.");
-      if (!resendKey) throw new Error("RESEND_API_KEY is not configured.");
       if (!['all', 'areas', 'selected'].includes(audienceMode)) throw new Error("Choose a valid recipient group.");
       if (audienceMode === "areas" && !areas.length) throw new Error("Choose at least one research area.");
       if (audienceMode === "selected" && !selectedIds.length) throw new Error("Choose at least one individual recipient.");

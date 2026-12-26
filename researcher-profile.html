@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore RMRDC researcher expertise and approved technology opportunities.">
+  <title>Researcher Profile | RMRDC</title>
+  <link rel="icon" href="assets/rmrdc-logo.png">
+  <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="css/layout-uniformity.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body{margin:0;background:#f6f8f7;color:#17212b;font-family:Inter,system-ui,sans-serif;font-size:13px}
+    .research-profile-page{max-width:1120px;padding:26px 20px 56px}
+    .research-profile-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .research-profile-nav a{color:#075c36;font-size:12px;font-weight:700;text-decoration:none}
+    .research-profile-hero{position:relative;overflow:hidden;padding:32px;border-radius:18px;background:linear-gradient(120deg,#00382a,#075c36 65%,#168253);color:#fff;box-shadow:0 16px 38px rgba(0,56,42,.16)}
+    .research-profile-hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-80px;top:-130px;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025)}
+    .research-profile-identity{position:relative;z-index:1;display:flex;align-items:center;gap:18px}
+    .research-profile-avatar{width:76px;height:76px;flex:0 0 76px;border:1px solid rgba(255,255,255,.38);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-size:24px;font-weight:800}
+    .research-profile-eyebrow{margin:0 0 8px;color:#d4eadc;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+    .research-profile-hero h1{margin:0;font-size:clamp(25px,4vw,36px);line-height:1.15}
+    .research-profile-institution{margin:8px 0 0;color:#e3f0e8;font-size:14px}
+    .research-profile-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+    .research-profile-tag{padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.1);font-size:10px}
+    .research-profile-content{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;margin-top:18px;align-items:start}
+    .research-profile-main,.research-profile-aside{display:grid;gap:16px}
+    .research-profile-card{padding:20px}
+    .research-profile-section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+    .research-profile-section-head h2,.research-profile-section-head h3{margin:0;color:#173b2b;font-size:17px}
+    .research-profile-section-head p{margin:5px 0 0;color:#68747e;font-size:11px}
+    .research-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .research-profile-stat{padding:14px;border:1px solid #e5ece8;border-radius:11px;background:#f8fbf9}
+    .research-profile-stat strong{display:block;color:#075c36;font-size:23px}
+    .research-profile-stat span{display:block;margin-top:4px;color:#68747e;font-size:10px}
+    .research-profile-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .research-profile-work-card{display:flex;flex-direction:column;min-height:180px;padding:16px;border:1px solid #e5ece8;border-radius:12px;background:#fff;transition:transform .18s ease,box-shadow .18s ease}
+    .research-profile-work-card:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(16,37,27,.08)}
+    .research-profile-work-meta{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+    .research-profile-work-meta span{padding:5px 8px;border-radius:999px;background:#edf7f0;color:#176541;font-size:9px;font-weight:700}
+    .research-profile-work-card h3{margin:0;color:#17212b;font-size:14px;line-height:1.45}
+    .research-profile-work-card p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin:9px 0 16px;color:#68747e;font-size:11px;line-height:1.6}
+    .research-profile-work-card a{margin-top:auto;color:#075c36;font-size:11px;font-weight:800;text-decoration:none}
+    .research-profile-aside p{margin:0;color:#68747e;font-size:11px;line-height:1.7}
+    .research-profile-copy{width:100%;margin-top:14px}
+    .research-profile-message{min-height:16px;margin:9px 0 0;color:#d5ebdd;font-size:10px}
+    .research-profile-empty,.research-profile-error{padding:22px;border:1px dashed #cbd9d1;border-radius:12px;background:#f8fbf9;color:#52675b;font-size:12px;line-height:1.6}
+    @media(max-width:780px){.research-profile-content{grid-template-columns:1fr}.research-profile-aside{grid-template-columns:1fr 1fr}}
+    @media(max-width:560px){.research-profile-page{padding:18px 14px 36px}.research-profile-hero{padding:23px 20px}.research-profile-identity{align-items:flex-start;gap:13px}.research-profile-avatar{width:58px;height:58px;flex-basis:58px;font-size:19px}.research-profile-institution{font-size:12px}.research-profile-stats{gap:7px}.research-profile-stat{padding:11px}.research-profile-stat strong{font-size:19px}.research-profile-stat span{font-size:9px}.research-profile-work,.research-profile-aside{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){.research-profile-work-card{transition:none}}
+  </style>
+</head>
+<body>
+  <main class="container research-profile-page">
+    <nav class="research-profile-nav" aria-label="Profile navigation">
+      <a href="index.html">← RMRDC Research-to-Industry</a>
+      <a href="researcher-portal.html">Researcher workspace</a>
+    </nav>
+    <div id="profileLoading" class="research-profile-empty" role="status">Loading researcher profile…</div>
+    <div id="profileError" class="research-profile-error" role="alert" hidden></div>
+    <div id="profileEmpty" class="research-profile-empty" hidden></div>
+    <div id="profileContent" hidden>
+      <header class="research-profile-hero">
+        <div class="research-profile-identity"><div class="research-profile-avatar" id="researcherInitials" aria-hidden="true">R</div><div><p class="research-profile-eyebrow">RMRDC Research-to-Industry</p><h1 id="researcherName">Researcher</h1><p id="researcherInstitution" class="research-profile-institution"></p></div></div>
+        <div id="researchAreas" class="research-profile-tags" aria-label="Research areas"></div>
+        <button id="shareProfile" class="outline-btn research-profile-copy" type="button">Copy profile link</button>
+        <p id="shareMessage" class="research-profile-message" aria-live="polite"></p>
+      </header>
+      <div class="research-profile-content">
+        <div class="research-profile-main">
+          <section class="panel research-profile-card" aria-label="Research impact"><div class="research-profile-section-head"><div><h2>Research impact</h2><p>A snapshot of RMRDC-approved work.</p></div></div><div class="research-profile-stats"><div class="research-profile-stat"><strong id="technologyCount">0</strong><span>Published technologies</span></div><div class="research-profile-stat"><strong id="sectorCount">0</strong><span>Research areas</span></div><div class="research-profile-stat"><strong id="highestTrl">—</strong><span>Highest readiness level</span></div></div></section>
+          <section class="panel research-profile-card"><div class="research-profile-section-head"><div><h2>Featured technologies</h2><p>Approved opportunities available to explore.</p></div></div><div id="technologyList" class="research-profile-work"></div></section>
+        </div>
+        <aside class="research-profile-aside">
+          <section class="panel research-profile-card"><div class="research-profile-section-head"><div><h3>Research focus</h3></div></div><div id="researchFocus" class="research-profile-tags"></div></section>
+          <section class="panel research-profile-card"><div class="research-profile-section-head"><div><h3>About this profile</h3></div></div><p>This public portfolio highlights RMRDC-approved technology opportunities. Private contact details, submissions under review and deal-room information are not shown.</p></section>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/researcher-profile.js"></script>
+</body>
+</html>

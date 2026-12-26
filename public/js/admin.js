@@ -444,6 +444,12 @@ async function loadRecentPublications() {
           <a class="icon-action" href="../viewer.html?id=${pub.id}" title="Open">↗</a>
           <a class="icon-action" href="edit-publication.html?id=${pub.id}" title="Edit">✎</a>
           <button class="icon-action" type="button" data-index-publication="${pub.id}" title="${retryLabel}" ${state === 'processing' ? 'disabled' : ''}>↻</button>
+          ${pub.publication_format === 'pdf' && (pub.pdf_url || pub.pdf_path)
+            ? `<button class="icon-action" type="button" data-gemini-publication="${pub.id}" title="${pub.gemini_document_name ? 'Retry permanent Gemini File Search sync' : 'Index PDF in permanent Gemini File Search'}">${pub.gemini_document_name ? 'G↻' : 'G+'}</button>`
+            : pub.gemini_document_name
+              ? `<button class="icon-action" type="button" data-gemini-delete="${pub.id}" title="Remove stale Gemini File Search document">G×</button>`
+              : ''}
+          <button class="icon-action" type="button" data-delete-publication="${pub.id}" title="Delete publication">×</button>
         </td>
       </tr>
     `;
@@ -480,6 +486,106 @@ async function indexOnePublication(publicationId) {
 }
 
 publicationsTable?.addEventListener('click', async event => {
+  const cleanupButton = event.target.closest('[data-gemini-delete]');
+  if (cleanupButton) {
+    if (!adminCanAccess || cleanupButton.disabled) return;
+    cleanupButton.disabled = true;
+    setNotice(publicationIndexMessage, 'Removing the stale Gemini File Search document...');
+    try {
+      const { data: publication, error } = await window.db
+        .from('publications')
+        .select('id,gemini_document_name')
+        .eq('id', cleanupButton.dataset.geminiDelete)
+        .single();
+      if (error) throw error;
+      if (publication.gemini_document_name) {
+        await window.RMRDCAdminGemini.deleteDocument(publication.gemini_document_name);
+        const { error: updateError } = await window.db
+          .from('publications')
+          .update({ gemini_document_name: null })
+          .eq('id', publication.id);
+        if (updateError) throw updateError;
+      }
+      setNotice(publicationIndexMessage, 'The stale Gemini File Search document was removed.');
+    } catch (error) {
+      console.error('Could not remove stale Gemini File Search document:', error);
+      setNotice(publicationIndexMessage, 'Could not remove the stale Gemini File Search document. Please retry.', true);
+    } finally {
+      await loadRecentPublications();
+    }
+    return;
+  }
+
+  const geminiButton = event.target.closest('[data-gemini-publication]');
+  if (geminiButton) {
+    if (!adminCanAccess || geminiButton.disabled) return;
+    geminiButton.disabled = true;
+    setNotice(publicationIndexMessage, 'Syncing PDF to the permanent Gemini File Search Store...');
+    try {
+      const { data: publication, error } = await window.db
+        .from('publications')
+        .select('*')
+        .eq('id', geminiButton.dataset.geminiPublication)
+        .single();
+      if (error) throw error;
+      const file = await window.RMRDCAdminGemini.downloadPublication(publication);
+      const result = await window.RMRDCAdminGemini.syncPublication(publication, file);
+      setNotice(publicationIndexMessage, result.warning || 'PDF indexed in the permanent Gemini File Search Store.', Boolean(result.warning));
+    } catch (error) {
+      console.error('Gemini File Search retry failed:', error);
+      setNotice(publicationIndexMessage, error instanceof Error ? error.message : 'Gemini File Search sync failed. The Supabase publication remains saved.', true);
+    } finally {
+      await loadRecentPublications();
+    }
+    return;
+  }
+
+  const deleteButton = event.target.closest('[data-delete-publication]');
+  if (deleteButton) {
+    if (!adminCanAccess || deleteButton.disabled) return;
+    const publicationId = deleteButton.dataset.deletePublication;
+    if (!window.confirm('Delete this publication? This also removes its permanent Gemini File Search document.')) return;
+    deleteButton.disabled = true;
+    setNotice(publicationIndexMessage, 'Deleting publication and synchronizing Gemini File Search...');
+    let publication;
+    let recoveryFile;
+    try {
+      const { data, error } = await window.db
+        .from('publications')
+        .select('*')
+        .eq('id', publicationId)
+        .single();
+      if (error) throw error;
+      publication = data;
+      if (publication.gemini_document_name) {
+        recoveryFile = await window.RMRDCAdminGemini.downloadPublication(publication);
+        await window.RMRDCAdminGemini.deleteDocument(publication.gemini_document_name);
+      }
+
+      const { error: deleteError } = await window.db.from('publications').delete().eq('id', publicationId);
+      if (deleteError) {
+        if (publication.gemini_document_name && recoveryFile) {
+          try {
+            await window.RMRDCAdminGemini.syncPublication(
+              { ...publication, gemini_document_name: null },
+              recoveryFile
+            );
+          } catch (restoreError) {
+            console.error('Publication deletion failed and its Gemini document could not be restored:', restoreError);
+          }
+        }
+        throw deleteError;
+      }
+      setNotice(publicationIndexMessage, 'Publication and its permanent Gemini document were deleted.');
+    } catch (error) {
+      console.error('Publication deletion failed:', error);
+      setNotice(publicationIndexMessage, 'Could not delete the publication and synchronize Gemini File Search. The publication record was kept when Gemini deletion failed.', true);
+    } finally {
+      await loadRecentPublications();
+    }
+    return;
+  }
+
   const button = event.target.closest('[data-index-publication]');
   if (!button || button.disabled) return;
   button.disabled = true;
@@ -1576,6 +1682,7 @@ publicationForm?.addEventListener('submit', async (e) => {
   const uploadedObjects = [];
   let recordCreated = false;
   let indexFailed = false;
+  let geminiIndexFailed = false;
   try {
     const mode = getPublicationMode();
     const coverFile = document.getElementById('cover').files[0];
@@ -1712,6 +1819,16 @@ publicationForm?.addEventListener('submit', async (e) => {
     const publication = await createPublication(payload);
     recordCreated = true;
 
+    if (mode === 'pdf' && pdfFile && publication?.id) {
+      setNotice(uploadMessage, 'Publication saved. Adding its PDF to the permanent Gemini File Search Store...');
+      try {
+        await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
+      } catch (geminiError) {
+        geminiIndexFailed = true;
+        console.error('Publication saved, but Gemini File Search indexing failed:', geminiError);
+      }
+    }
+
     if (publication?.id && mode !== 'library') {
       setNotice(uploadMessage, 'Publication saved. Building searchable page-level evidence and embeddings...');
       try {
@@ -1735,6 +1852,11 @@ publicationForm?.addEventListener('submit', async (e) => {
       : mode === 'library'
         ? 'The source page remains hosted externally and is not indexed by the library assistant.'
         : 'The publication was processed for searchable evidence.';
+    const geminiStatus = mode === 'pdf'
+      ? geminiIndexFailed
+        ? 'Permanent Gemini File Search indexing failed; the publication and PDF remain saved. Use the Gemini retry action in Manage Publications.'
+        : 'The PDF is indexed in the permanent Gemini File Search Store.'
+      : '';
     const alertStatus = `Alerts sent: ${emailSent} email, ${whatsappSent} WhatsApp.`;
     const noMatches = emailResult?.matched === 0 && !notificationWarning
       ? 'No subscribers currently match this publication’s research areas.'
@@ -1742,7 +1864,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     const savedMessage = mode === 'library'
       ? 'RMRDC Digital Library publication added and embedded.'
       : 'Publication uploaded successfully.';
-    setNotice(uploadMessage, `${savedMessage} ${indexStatus} ${alertStatus} ${notificationWarning || noMatches}`.trim(), indexFailed || Boolean(notificationWarning));
+    setNotice(uploadMessage, `${savedMessage} ${indexStatus} ${geminiStatus} ${alertStatus} ${notificationWarning || noMatches}`.trim(), indexFailed || geminiIndexFailed || Boolean(notificationWarning));
     await loadDashboardData();
   } catch (error) {
     console.error('Publication upload failed:', error);

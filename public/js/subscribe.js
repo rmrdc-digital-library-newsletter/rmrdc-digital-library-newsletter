@@ -9,6 +9,8 @@
   const otherField=document.getElementById('otherInterestField');
   const roleFields=document.getElementById('roleFields');
   const interestLabel=document.getElementById('interestLabel');
+  const roleInput=document.getElementById('userRole');
+  const selectedPortalName=document.getElementById('selectedPortalName');
   const interests=[
     {group:'Agriculture & Raw Materials',items:['Agriculture & Agro-processing','Cassava','Rice','Maize','Shea','Sesame','Soybean','Groundnut','Palm Products','Food & Beverage']},
     {group:'Industrial & Manufacturing',items:['Chemicals & Petrochemicals','Construction Materials','Ceramics','Metals','Mining & Minerals','Manufacturing Technologies','Industrial Equipment','Packaging','Polymers & Plastics','Textiles & Leather']},
@@ -39,9 +41,33 @@
     }));
     pickerButton.querySelector('span').textContent=selected.size?`${selected.size} selected`:'Select areas of interest';
   }
-  pickerButton?.addEventListener('click',()=>{menu.classList.toggle('hidden');if(!menu.classList.contains('hidden')){document.getElementById('interestSearch')?.focus();}});
-  document.addEventListener('click',e=>{if(!e.target.closest('#interestPicker'))menu?.classList.add('hidden')});
-  menu?.addEventListener('input',e=>{if(e.target.id==='interestSearch')renderInterests(e.target.value)});
+  pickerButton?.addEventListener('click',()=>{
+    const isOpen=pickerButton.getAttribute('aria-expanded')==='true';
+    menu.classList.toggle('hidden',isOpen);
+    pickerButton.setAttribute('aria-expanded',String(!isOpen));
+    if(!isOpen)document.getElementById('interestSearch')?.focus();
+  });
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('#interestPicker')){
+      menu?.classList.add('hidden');
+      pickerButton?.setAttribute('aria-expanded','false');
+    }
+  });
+  menu?.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      menu.classList.add('hidden');
+      pickerButton?.setAttribute('aria-expanded','false');
+      pickerButton?.focus();
+    }
+  });
+  menu?.addEventListener('input',e=>{
+    if(e.target.id!=='interestSearch')return;
+    const cursor=e.target.selectionStart;
+    renderInterests(e.target.value);
+    const search=document.getElementById('interestSearch');
+    search?.focus();
+    search?.setSelectionRange(cursor,cursor);
+  });
   renderInterests();
 
   const fieldTemplates={
@@ -50,17 +76,18 @@
     library_user:`<div class="field"><label for="userCategory">User Category <b>*</b></label><select id="userCategory" required><option value="">Select category</option><option>Researcher</option><option>Student</option><option>Policy User</option><option>Information Professional</option><option>Industry / Organisation</option><option>Other</option></select></div><div class="field"><label for="alertFrequency">Alert Frequency</label><select id="alertFrequency"><option>Immediate</option><option>Daily digest</option><option>Weekly digest</option><option>Monthly digest</option></select></div><div class="field span-two"><label for="subjectAreas">Subject Areas</label><input id="subjectAreas" placeholder="Areas where you need research intelligence"/></div>`,
     fabricator:`<div class="field"><label for="fabricationSpecialisation">Fabrication Specialisation <b>*</b></label><input id="fabricationSpecialisation" required placeholder="e.g. processing equipment, automation"/></div><div class="field"><label for="equipmentCategories">Equipment / Machinery</label><input id="equipmentCategories" placeholder="e.g. dryers, reactors, mills"/></div><div class="field"><label for="capacity">Manufacturing Capacity</label><input id="capacity"/></div><div class="field"><label for="coverage">Geographic Coverage</label><input id="coverage" placeholder="States / regions"/></div><div class="field"><label for="certifications">Certifications</label><input id="certifications"/></div><div class="field span-two"><label for="servicesOffered">Services Offered</label><input id="servicesOffered" placeholder="Fabrication, installation, maintenance, scale-up support"/></div>`
   };
-  function applyRole(role){roleFields.innerHTML=fieldTemplates[role]||'';interestLabel.textContent=role==='investor'?'Investment Interests':role==='researcher'?'Research Interests':'Areas of Interest';}
-  document.querySelectorAll('input[name="userRole"]').forEach(r=>r.addEventListener('change',()=>applyRole(r.value)));
-  applyRole(document.querySelector('input[name="userRole"]:checked')?.value||'library_user');
   const params=new URLSearchParams(location.search),requestedRole=params.get('role');
-  if(['library_user','researcher','investor','fabricator'].includes(requestedRole)){const radio=document.querySelector(`input[name="userRole"][value="${requestedRole}"]`);if(radio){radio.checked=true;applyRole(requestedRole)}}
+  const portalNames={library_user:'Library User',researcher:'Researcher Portal',investor:'Investor Portal',fabricator:'Fabricator / Engineer'};
+  const role=['library_user','researcher','investor','fabricator'].includes(requestedRole)?requestedRole:'library_user';
+  if(roleInput)roleInput.value=role;
+  if(selectedPortalName)selectedPortalName.textContent=portalNames[role];
+  if(roleFields)roleFields.innerHTML=fieldTemplates[role]||'';
+  if(interestLabel)interestLabel.textContent=role==='investor'?'Investment Interests':role==='researcher'?'Research Interests':'Areas of Interest';
   function roleData(role){const ids={researcher:['institution','position','researchStage','orcid','bio'],investor:['orgType','position','preferredTrl','investmentStage','investmentSize','engagementModels'],library_user:['userCategory','alertFrequency','subjectAreas'],fabricator:['fabricationSpecialisation','equipmentCategories','capacity','coverage','certifications','servicesOffered']}[role]||[];return Object.fromEntries(ids.map(id=>[id,document.getElementById(id)?.value?.trim()||'']));}
   form?.addEventListener('submit',async e=>{
     e.preventDefault();
     if(!form.checkValidity()){form.reportValidity();return;}
-    const role=document.querySelector('input[name="userRole"]:checked')?.value;
-    if(!role)return notify(message,'Select a platform role.',true);
+    const role=roleInput?.value||'library_user';
     if(!selected.size)return notify(message,'Select at least one area of interest.',true);
     const password=document.getElementById('subPassword').value,confirm=document.getElementById('subPasswordConfirm').value;
     if(password!==confirm)return notify(message,'Passwords do not match.',true);
@@ -73,7 +100,7 @@
     try{
       if(!window.db)throw new Error('Authentication service is not configured.');
       button.disabled=true;button.textContent='Creating account…';
-      const emailRedirectTo=new URL('login.html',window.location.href).href;
+      const emailRedirectTo=new URL(`login.html?role=${encodeURIComponent(profile.role)}`,window.location.href).href;
       let {data,error}=await window.db.auth.signUp({email:profile.email,password,options:{emailRedirectTo,data:{full_name:profile.full_name,role:profile.role,organisation:profile.organisation,phone:profile.phone,location:profile.location,interests:profile.interests,email_alerts:profile.email_alerts,whatsapp_alerts:profile.whatsapp_alerts,role_data:profile.role_data}}});
       if(error&&!/already registered|already exists/i.test(error.message||''))throw error;
       const existingAccount=Boolean(error)||(Array.isArray(data?.user?.identities)&&data.user.identities.length===0);

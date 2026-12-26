@@ -1,3 +1,5 @@
+let originalPublication = null;
+
 async function getQueryId() {
   return new URLSearchParams(window.location.search).get('id');
 }
@@ -13,10 +15,11 @@ function showEditNotice(text, isError = false) {
 
 async function loadPublicationForEdit(id) {
   if (!window.db) throw new Error('No Supabase client.');
-  const cols = ['id','title','authors','type','year','abstract','research_areas','isbn','doi','citation','publication_format','price','is_paid','preview_page_limit','cover_url','pdf_url','pdf_path','ebook_url','ebook_entry','ebook_path','preview_url','research_significance','key_findings','methodology','data_resources','research_gaps','research_implications','context_geography','keywords','limitations','recommended_for'];
+  const cols = ['id','title','authors','type','year','abstract','research_areas','isbn','doi','citation','publication_format','price','is_paid','storage_type','preview_page_limit','cover_url','pdf_url','pdf_path','gemini_document_name','ebook_url','ebook_entry','ebook_path','preview_url','research_significance','key_findings','methodology','data_resources','research_gaps','research_implications','context_geography','keywords','limitations','recommended_for'];
   const { data, error } = await window.db.from('publications').select(cols.join(',')).eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('Publication not found.');
+  originalPublication = data;
 
   document.getElementById('pubId').value = data.id;
   document.getElementById('title').value = data.title || '';
@@ -149,12 +152,44 @@ async function handleEditSubmit(e) {
     const { data, error } = await window.db.from('publications').update(payload).eq('id', id).select().single();
     if (error) throw error;
 
+    let geminiWarning = '';
+    const gemini = window.RMRDCAdminGemini;
+    const reindexMetadataChanged = Boolean(originalPublication?.gemini_document_name) &&
+      (title !== originalPublication.title || type !== originalPublication.type || year !== originalPublication.year);
+    if (publication_format === 'pdf' && (pdfFile || reindexMetadataChanged)) {
+      try {
+        const geminiFile = pdfFile || await gemini.downloadPublication(originalPublication);
+        const result = await gemini.syncPublication({
+          ...data,
+          gemini_document_name: originalPublication?.gemini_document_name || null
+        }, geminiFile);
+        geminiWarning = result.warning || '';
+      } catch (geminiError) {
+        console.error('Publication updated, but Gemini File Search sync failed:', geminiError);
+        geminiWarning = 'The Supabase publication was updated, but its Gemini File Search copy could not be synchronized. Retry it from Manage Publications.';
+      }
+    } else if (publication_format !== 'pdf' && originalPublication?.gemini_document_name) {
+      try {
+        await gemini.deleteDocument(originalPublication.gemini_document_name);
+        const { error: clearError } = await window.db
+          .from('publications')
+          .update({ gemini_document_name: null })
+          .eq('id', id);
+        if (clearError) throw clearError;
+      } catch (geminiError) {
+        console.error('Publication format changed, but its Gemini document could not be removed:', geminiError);
+        geminiWarning = 'The Supabase publication was updated, but the old Gemini document could not be removed. Ask an administrator to retry the sync.';
+      }
+    }
+
     if (pdfFile && data?.id) {
       await rmrdcIndexPublicationPdf(pdfFile, data.id, document.getElementById('editNotice'));
     }
 
-    showEditNotice('Publication updated successfully. Redirecting...', false);
-    setTimeout(() => { window.location.href = 'index.html#publications'; }, 1200);
+    showEditNotice(geminiWarning
+      ? `Publication updated. ${geminiWarning}`
+      : 'Publication updated successfully. Redirecting...', Boolean(geminiWarning));
+    setTimeout(() => { window.location.href = 'index.html#publications'; }, geminiWarning ? 5000 : 1200);
   } catch (err) {
     console.error(err);
     showEditNotice('Could not save this publication. Please try again later.', true);

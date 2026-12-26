@@ -20,7 +20,12 @@
       rows.innerHTML = '<tr><td colspan="5" class="portal-empty">No technologies have been submitted yet.</td></tr>';
       return;
     }
-    rows.innerHTML = visible.map(item => `<tr><td><strong>${escapeHtml(item.title)}</strong><br /><small>${escapeHtml(item.short_summary || '')}</small></td><td>${escapeHtml(item.sector || '—')}</td><td>${item.trl ? `TRL ${escapeHtml(item.trl)}` : '—'}</td><td><span class="pill ${item.visibility === 'approved' ? 'green' : 'blue'}">${escapeHtml(item.visibility || 'draft')}</span></td><td>${escapeHtml(new Date(item.created_at).toLocaleDateString())}</td></tr>`).join('');
+    rows.innerHTML = visible.map(item => {
+      const title = item.visibility === 'approved'
+        ? `<a href="technology-opportunity.html?id=${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a>`
+        : `<strong>${escapeHtml(item.title)}</strong>`;
+      return `<tr><td>${title}<br /><small>${escapeHtml(item.short_summary || '')}</small></td><td>${escapeHtml(item.sector || '—')}</td><td>${item.trl ? `TRL ${escapeHtml(item.trl)}` : '—'}</td><td><span class="pill ${item.visibility === 'approved' ? 'green' : 'blue'}">${escapeHtml(item.visibility || 'draft')}</span></td><td>${escapeHtml(new Date(item.created_at).toLocaleDateString())}</td></tr>`;
+    }).join('');
   }
 
   function openSubmitForm(event) {
@@ -62,6 +67,13 @@
     document.getElementById('researcherAvatar').textContent = name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
     document.getElementById('welcomeTitle').textContent = `Welcome, ${name.split(/\s+/)[0]}`;
     document.getElementById('researcherInstitution').textContent = profile?.organisation || user.user_metadata?.organisation || 'Your RMRDC research-to-industry workspace.';
+    const profilePreview = document.createElement('a');
+    profilePreview.className = 'outline-btn';
+    profilePreview.href = `researcher-profile.html?id=${encodeURIComponent(user.id)}`;
+    profilePreview.target = '_blank';
+    profilePreview.rel = 'noopener';
+    profilePreview.textContent = 'Preview public profile';
+    document.getElementById('openSubmit')?.parentElement.append(profilePreview);
     await loadData();
     channel = window.db.channel(`researcher-workspace-${user.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'technology_opportunities', filter: `created_by=eq.${user.id}` }, () => loadData().catch(console.warn)).subscribe();
   }

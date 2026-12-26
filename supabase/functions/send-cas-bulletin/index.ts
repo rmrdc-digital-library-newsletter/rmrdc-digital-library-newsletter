@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendTransactionalEmail } from "../_shared/netlify-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": (Deno.env.get("CORS_ALLOWED_ORIGINS") || "http://localhost:5501,http://127.0.0.1:5501").split(",")[0].trim(),
@@ -11,21 +12,13 @@ function intersects(a: string[] = [], b: string[] = []) {
 }
 
 async function sendEmail(to: string, bulletin: any) {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) return { skipped: true };
   const html = `<h2>${bulletin.title}</h2><p>${bulletin.summary || ""}</p><hr><p>${String(bulletin.body || "").replace(/\n/g, "<br>")}</p>`;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: "RMRDC CAS <onboarding@resend.dev>",
-      to: [to],
-      subject: bulletin.title,
-      html
-    })
+  return await sendTransactionalEmail({
+    to,
+    subject: bulletin.title,
+    html,
+    text: `${bulletin.title}\n\n${bulletin.summary || ""}\n\n${bulletin.body || ""}`,
   });
-  if (!res.ok) throw new Error(await res.text());
-  return await res.json();
 }
 
 async function sendWhatsApp(to: string, bulletin: any) {
@@ -71,7 +64,7 @@ Deno.serve(async (req) => {
           await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_email: sub.email, channel: "email", status: "sent" });
           sent++;
         } catch (e) {
-          await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_email: sub.email, channel: "email", status: "failed", error: String(e?.message || e) });
+          await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_email: sub.email, channel: "email", status: "failed", error: e instanceof Error ? e.message : String(e) });
         }
       }
 
@@ -81,7 +74,7 @@ Deno.serve(async (req) => {
           await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_phone: sub.phone, channel: "whatsapp", status: "sent" });
           sent++;
         } catch (e) {
-          await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_phone: sub.phone, channel: "whatsapp", status: "failed", error: String(e?.message || e) });
+          await supabase.from("cas_bulletin_deliveries").insert({ bulletin_id, subscriber_phone: sub.phone, channel: "whatsapp", status: "failed", error: e instanceof Error ? e.message : String(e) });
         }
       }
     }

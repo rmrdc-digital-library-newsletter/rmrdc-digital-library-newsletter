@@ -981,30 +981,77 @@ function setViewerChatOpen(isOpen) {
 function addViewerChatMessage(role, text, sources = []) {
   const message = document.createElement('article');
   message.className = `ai-message ${role === 'assistant' ? 'bot' : 'user'}`;
+  const heading = document.createElement('strong');
+  heading.textContent = role === 'assistant' ? 'AI Librarian' : 'You';
+  message.appendChild(heading);
   const paragraph = document.createElement('p');
-  paragraph.textContent = text;
+  renderViewerCitations(paragraph, text, sources);
   message.appendChild(paragraph);
-  if (sources.length) {
-    const sourceList = document.createElement('div');
-    sourceList.className = 'ai-answer-sources';
-    const heading = document.createElement('strong');
-    heading.textContent = 'Sources';
-    sourceList.appendChild(heading);
-    sources.forEach(source => {
-      if (!source?.publication_id || !source?.title) return;
-      const link = document.createElement('a');
-      const page = Number(source.page);
-      link.href = `viewer.html?id=${encodeURIComponent(source.publication_id)}${page > 0 ? `#page/${Math.floor(page)}` : ''}`;
-      link.textContent = `${source.title}${source.year ? `, ${source.year}` : ''}${page > 0 ? ` - p. ${Math.floor(page)}` : ' - Research Intelligence Profile'}`;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      sourceList.appendChild(link);
-    });
-    if (sourceList.querySelector('a')) message.appendChild(sourceList);
-  }
+  renderViewerSources(message, sources);
   refs.aiChatMessages?.appendChild(message);
   if (refs.aiChatMessages) refs.aiChatMessages.scrollTop = refs.aiChatMessages.scrollHeight;
   return message;
+}
+
+function renderViewerCitations(container, text, sources = []) {
+  container.replaceChildren();
+  const citationPattern = /\[S(\d+)\]/g;
+  let start = 0;
+  for (const match of String(text || '').matchAll(citationPattern)) {
+    container.appendChild(document.createTextNode(String(text).slice(start, match.index)));
+    const source = sources[Number(match[1]) - 1];
+    if (source?.publication_id && source?.title) {
+      const link = document.createElement('a');
+      const page = Number(source.page);
+      link.href = `viewer.html?id=${encodeURIComponent(source.publication_id)}${page > 0 ? `#page/${Math.floor(page)}` : ''}`;
+      link.textContent = match[0];
+      link.target = '_blank';
+      link.rel = 'noopener';
+      container.appendChild(link);
+    } else {
+      container.appendChild(document.createTextNode(match[0]));
+    }
+    start = match.index + match[0].length;
+  }
+  container.appendChild(document.createTextNode(String(text || '').slice(start)));
+}
+
+function renderViewerSources(message, sources = []) {
+  if (!Array.isArray(sources) || !sources.length) return;
+  const sourceList = document.createElement('div');
+  sourceList.className = 'ai-answer-sources';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Sources';
+  sourceList.appendChild(heading);
+  sources.forEach(source => {
+    if (!source?.publication_id || !source?.title) return;
+    const link = document.createElement('a');
+    const page = Number(source.page);
+    link.href = `viewer.html?id=${encodeURIComponent(source.publication_id)}${page > 0 ? `#page/${Math.floor(page)}` : ''}`;
+    link.textContent = `${source.title}${source.year ? `, ${source.year}` : ''}${page > 0 ? ` - p. ${Math.floor(page)}` : ' - Research Intelligence Profile'}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    sourceList.appendChild(link);
+  });
+  if (sourceList.querySelector('a')) message.appendChild(sourceList);
+}
+
+function renderViewerRecommendations(message, recommendations, sources = []) {
+  if (!Array.isArray(recommendations) || !recommendations.length) return;
+  const section = document.createElement('section');
+  section.className = 'ai-answer-recommendations';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Recommended next steps';
+  const list = document.createElement('ul');
+  recommendations.slice(0, 3).forEach(recommendation => {
+    if (typeof recommendation !== 'string' || !recommendation.trim()) return;
+    const item = document.createElement('li');
+    renderViewerCitations(item, recommendation.trim(), sources);
+    list.appendChild(item);
+  });
+  if (!list.children.length) return;
+  section.append(heading, list);
+  message.appendChild(section);
 }
 
 refs.aiSummary?.addEventListener('click', () => {
@@ -1027,48 +1074,18 @@ refs.aiChatForm?.addEventListener('submit', async event => {
   if (sendButton) sendButton.disabled = true;
   try {
     if (!window.db) throw new Error('Supabase client is unavailable.');
-    const { data: sessionData, error: sessionError } = await window.db.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session?.user) {
-      pending.querySelector('p').textContent = 'Please sign in to use the AI Research Assistant.';
-      const signInLink = document.createElement('a');
-      signInLink.className = 'btn btn-secondary';
-      signInLink.href = 'login.html';
-      signInLink.textContent = 'Sign in to continue';
-      pending.append(signInLink);
-      return;
-    }
-
     const publicationContext = `Current publication: ${currentPublication.title || 'Untitled'} (ID: ${currentPublication.id}). Prefer evidence about this publication. If the available evidence does not cover the question, say so clearly.\n\nQuestion: ${question}`;
     const { data, error } = await window.db.functions.invoke('ai-librarian', {
       body: { question: publicationContext, publication_id: currentPublication.id }
     });
-    if (error || !data?.answer) throw new Error('The RMRDC Research Assistant is temporarily unavailable. Please try again.');
-    pending.querySelector('p').textContent = data.answer;
-    if (Array.isArray(data.sources)) {
-      data.sources.forEach(source => {
-        if (!source?.publication_id || !source?.title) return;
-        const link = document.createElement('a');
-        const page = Number(source.page);
-        link.href = `viewer.html?id=${encodeURIComponent(source.publication_id)}${page > 0 ? `#page/${Math.floor(page)}` : ''}`;
-        link.textContent = `${source.title}${source.year ? `, ${source.year}` : ''}${page > 0 ? ` - p. ${Math.floor(page)}` : ' - Research Intelligence Profile'}`;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        const sourceList = pending.querySelector('.ai-answer-sources') || document.createElement('div');
-        if (!sourceList.childElementCount) {
-          sourceList.className = 'ai-answer-sources';
-          const heading = document.createElement('strong');
-          heading.textContent = 'Sources';
-          sourceList.appendChild(heading);
-          pending.appendChild(sourceList);
-        }
-        sourceList.appendChild(link);
-      });
-    }
+    if (error || !data?.answer) throw new Error('AI Librarian is temporarily unavailable. Please try again.');
+    renderViewerCitations(pending.querySelector('p'), data.answer, data.sources);
+    renderViewerSources(pending, data.sources);
+    renderViewerRecommendations(pending, data.recommendations, data.sources);
     if (!data.evidenceFound) pending.classList.add('no-evidence');
   } catch (error) {
-    console.error('Publication AI assistant request failed:', error);
-    pending.querySelector('p').textContent = 'The RMRDC Research Assistant could not complete your request. Please try again; if this continues, sign in again.';
+    console.error('AI Librarian publication request failed:', error);
+    pending.querySelector('p').textContent = 'AI Librarian could not complete your request. Please try again later.';
     pending.classList.add('error');
   } finally {
     if (sendButton) sendButton.disabled = false;

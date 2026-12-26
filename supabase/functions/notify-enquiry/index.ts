@@ -1,15 +1,20 @@
+import { sendTransactionalEmail } from "../_shared/netlify-email.ts";
+
 const corsHeaders={"Access-Control-Allow-Origin":(Deno.env.get("CORS_ALLOWED_ORIGINS")||"http://localhost:5501,http://127.0.0.1:5501").split(',')[0].trim(),"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type"};
 
 async function sendEmail(enquiry:any){
-  const key=Deno.env.get("RESEND_API_KEY"), admin=Deno.env.get("ADMIN_EMAIL");
-  if(!key||!admin) return {skipped:true};
+  const admin=Deno.env.get("ADMIN_EMAIL");
+  if(!admin) return {skipped:true};
   const html=`<h2>New RMRDC CAS Enquiry</h2>
   <p><b>Name:</b> ${enquiry.full_name}</p><p><b>Email:</b> ${enquiry.email}</p>
   <p><b>Phone:</b> ${enquiry.phone}</p><p><b>Type:</b> ${enquiry.enquiry_type}</p>
   <p><b>Message:</b><br>${String(enquiry.message).replaceAll("\n","<br>")}</p>`;
-  const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify({from:"RMRDC CAS <onboarding@resend.dev>",to:[admin],subject:`New RMRDC CAS Enquiry: ${enquiry.enquiry_type}`,html})});
-  if(!res.ok) throw new Error(await res.text());
-  return await res.json();
+  return await sendTransactionalEmail({
+    to: admin,
+    subject: `New RMRDC CAS Enquiry: ${enquiry.enquiry_type}`,
+    html,
+    text: `New RMRDC CAS enquiry\nName: ${enquiry.full_name}\nEmail: ${enquiry.email}\nPhone: ${enquiry.phone}\nType: ${enquiry.enquiry_type}\n\n${enquiry.message}`,
+  });
 }
 
 async function sendWhatsApp(enquiry:any){

@@ -4551,6 +4551,48 @@ to{transform:translateX(-50%)}
 .role-registration .registration-card .section-head .muted{margin:8px 0 0;line-height:1.55}
 .role-registration #subscriptionForm .field-hint{color:#718078;font-size:12px;line-height:1.4}
 .role-registration .registration-footnote{margin:18px 0 0;line-height:1.5}
+.role-registration .registration-card{max-width:780px!important;padding:24px!important}
+.role-registration .registration-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #e7efea}
+.role-registration .registration-heading h2{margin:4px 0;color:#123d30;font-size:clamp(22px,3vw,27px)}
+.role-registration .registration-heading .muted{margin:4px 0 0;font-size:12px}
+.role-registration .selected-portal{display:grid;gap:4px;flex:0 0 auto;padding:10px 13px;border:1px solid #d5e7db;border-radius:10px;background:#f0f7f2}
+.role-registration .selected-portal span{color:#718078;font-size:9px;font-weight:800;letter-spacing:.1em}
+.role-registration .selected-portal strong{color:#0f5a2d;font-size:12px}
+.role-registration #subscriptionForm{gap:12px}
+.role-registration #subscriptionForm>.form-grid{gap:10px 14px}
+.role-registration #subscriptionForm .field{gap:4px}
+.role-registration #subscriptionForm input,.role-registration #subscriptionForm select,.role-registration #subscriptionForm textarea{min-height:38px;padding:8px 10px}
+.role-registration #subscriptionForm .field-hint{font-size:10px}
+.role-registration .optional-label{margin-left:4px;color:#87938c;font-size:9px;font-weight:500}
+.role-registration #roleFields{gap:10px 14px;padding:12px;border:1px solid #e0ebe4;border-radius:9px;background:#f8fbf9}
+.role-registration #roleFields:empty{display:none}
+.role-registration #roleFields .field{background:transparent}
+.role-registration #interestPicker{gap:5px}
+.role-registration .interest-picker-control{position:relative}
+.role-registration #interestPickerButton{min-height:40px;padding:8px 11px;border-color:#d4e1d9;border-radius:8px}
+.role-registration #interestPickerButton[aria-expanded=true]{border-color:#0f7546;box-shadow:0 0 0 3px rgba(8,114,68,.08)}
+.role-registration .interest-picker-caret{margin-left:auto;color:#527263;font-size:16px;line-height:1}
+.role-registration #interestMenu{position:absolute;top:calc(100% + 6px);right:0;left:0;max-height:min(320px,50vh);overflow:auto;border:1px solid #d4e1d9;border-radius:10px;background:#fff;box-shadow:0 14px 30px rgba(17,58,43,.16)}
+.role-registration .interest-search-wrap{position:sticky;top:0;z-index:1;padding:9px;background:#fff;border-bottom:1px solid #e7efea}
+.role-registration .interest-search-wrap input{min-height:36px!important}
+.role-registration .interest-group{padding:9px 10px;border-bottom:1px solid #edf2ef}
+.role-registration .interest-group:last-child{border-bottom:0}
+.role-registration .interest-group-title{margin:0 0 6px;color:#527263;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.role-registration .interest-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.role-registration .interest-option{display:flex!important;align-items:center;gap:7px;padding:6px 7px;border-radius:6px;color:#354b40!important;font-size:10px!important;font-weight:500!important;cursor:pointer}
+.role-registration .interest-option:hover{background:#f2f8f4}
+.role-registration .interest-option input{flex:0 0 auto;width:14px!important;height:14px;min-height:0!important;margin:0;accent-color:#087244}
+.role-registration .interest-empty{padding:16px;color:#718078;font-size:11px;text-align:center}
+.role-registration #selectedInterests{gap:5px}
+.role-registration #selectedInterests span{padding:4px 7px;font-size:9px}
+.role-registration .notification-preferences{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 12px;border:1px solid #e3ece6;border-radius:8px;background:#f8fbf9}
+.role-registration .notification-preferences label{display:flex;align-items:center;gap:7px;color:#40534a;font-size:10px;font-weight:600;cursor:pointer}
+.role-registration .notification-preferences input{width:15px!important;height:15px;min-height:0!important;margin:0;accent-color:#087244}
+.role-registration .registration-submit{min-height:42px!important;justify-self:start;padding:0 20px!important}
+.role-registration .registration-footnote{margin-top:12px;font-size:10px}
+.role-registration #otherInterestField{display:grid;gap:5px}
+.role-registration #otherInterestField label{font-size:10px}
+@media(max-width:620px){.role-registration .registration-heading{align-items:flex-start;flex-direction:column;gap:10px}.role-registration .selected-portal{width:100%;box-sizing:border-box}.role-registration .registration-card{padding:18px!important}.role-registration .interest-option-grid{grid-template-columns:1fr}.role-registration .notification-preferences{align-items:flex-start;flex-direction:column}}
 .role-registration .auth-tabs{gap:8px}
 .role-registration .auth-tab{min-height:42px}
 .role-registration #subscriptionForm :focus-visible,.role-registration .auth-tab:focus-visible{outline:3px solid rgba(8,114,68,.25);outline-offset:2px}

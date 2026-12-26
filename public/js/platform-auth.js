@@ -198,6 +198,12 @@
       throw new Error('Your session has expired. Please sign in again.');
     }
     await ensureProfileFromMetadata(user);
+    try {
+      const {error}=await window.db.functions.invoke('send-welcome-email');
+      if(error)throw error;
+    } catch(error) {
+      console.warn('Welcome email could not be sent:',error);
+    }
     const requested= new URLSearchParams(window.location.search).get('next');
     const requestedPath=requested?.split(/[?#]/)[0]?.replace(/^\/+/,'');
     const requestedRouteRole=Object.keys(ROLE_ROUTES).find(role=>ROLE_ROUTES[role]===requestedPath);
@@ -215,7 +221,7 @@
     }
     const rawMaterialsPath=['raw-materials/index.html','raw-materials/material.html'].includes(requestedPath);
     const safeRequested=requested && !requested.startsWith('//') && !/^[a-z][a-z\d+.-]*:/i.test(requested) && !/[\\]/.test(requested) && ((requestedRouteRole&&identity.roles?.includes(requestedRouteRole)) || (rawMaterialsPath&&identity.roles?.some(isPortalRole))) ? requested : '';
-    if(safeRequested){window.location.href=safeRequested;return identity;}
+    if(safeRequested){window.location.replace(safeRequested);return identity;}
     const redirectRole=requestedPortalRole&&identity.roles?.includes(requestedPortalRole)?requestedPortalRole:identity.role;
     if(identity && ROLE_ROUTES[redirectRole]) {
       const currentPath = window.location.pathname.split('/').pop() || 'index.html';

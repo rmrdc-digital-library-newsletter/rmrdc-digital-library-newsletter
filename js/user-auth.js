@@ -3,9 +3,66 @@ const loginMessage = document.getElementById('loginMessage');
 const loginButton = loginForm?.querySelector('button[type="submit"]');
 const resetPasswordButton = document.getElementById('resetPasswordBtn');
 const registerLink = document.getElementById('registerLink');
+const loginPanel = document.getElementById('loginPanel');
+const loginTitle = document.getElementById('loginTitle');
+const loginDescription = document.getElementById('loginDescription');
+const loginKicker = document.getElementById('loginKicker');
+const loginSystemName = document.getElementById('loginSystemName');
+const loginWelcomeTitle = document.getElementById('loginWelcomeTitle');
+const loginWelcomeDescription = document.getElementById('loginWelcomeDescription');
+const loginReturnLink = document.getElementById('loginReturnLink');
 const loginParams = new URLSearchParams(window.location.search);
-const requestedRole = loginParams.get('role');
 const portalRoles = ['library_user', 'researcher', 'investor', 'fabricator'];
+const roleRoutes = {
+  library_user: 'library-user-portal.html',
+  researcher: 'researcher-portal.html',
+  investor: 'investor-portal.html',
+  fabricator: 'fabricator-portal.html'
+};
+const portalDetails = {
+  library_user: {
+    name: 'User Dashboard',
+    system: 'RMRDC User Dashboard',
+    kicker: 'USER DASHBOARD ACCESS',
+    title: 'Sign in to your dashboard',
+    description: 'Access your saved publications, research interests and library updates.',
+    registerText: 'Create an account',
+    registerHref: 'subscribe.html?tab=register&role=library_user'
+  },
+  researcher: {
+    name: 'Researcher Portal',
+    system: 'RMRDC Researcher Workspace',
+    kicker: 'RESEARCHER PORTAL ACCESS',
+    title: 'Sign in to your researcher portal',
+    description: 'Manage your research profile, technology submissions and engagement activity.',
+    registerText: 'Create researcher account',
+    registerHref: 'researcher-register.html'
+  },
+  investor: {
+    name: 'Investor Portal',
+    system: 'RMRDC Investor Workspace',
+    kicker: 'INVESTOR PORTAL ACCESS',
+    title: 'Sign in to your investor portal',
+    description: 'Discover research-backed opportunities and manage your investment interests.',
+    registerText: 'Create an investor account',
+    registerHref: 'subscribe.html?tab=register&role=investor'
+  },
+  fabricator: {
+    name: 'Fabricator Portal',
+    system: 'RMRDC Fabricator Workspace',
+    kicker: 'FABRICATOR PORTAL ACCESS',
+    title: 'Sign in to your fabricator portal',
+    description: 'Find technology opportunities and manage fabrication collaboration requests.',
+    registerText: 'Create a fabricator account',
+    registerHref: 'subscribe.html?tab=register&role=fabricator'
+  }
+};
+const requestedPath = loginParams.get('next')?.split(/[?#]/)[0]?.replace(/^\/+/, '');
+const roleFromNext = Object.entries(roleRoutes).find(([, route]) => route === requestedPath)?.[0];
+const requestedRole = portalRoles.includes(loginParams.get('role'))
+  ? loginParams.get('role')
+  : roleFromNext;
+const portal = portalDetails[requestedRole];
 
 function showLoginMessage(message, isError = false) {
   if (!loginMessage) return;
@@ -14,11 +71,30 @@ function showLoginMessage(message, isError = false) {
   loginMessage.classList.toggle('error', isError);
 }
 
-if (portalRoles.includes(requestedRole) && registerLink) {
-  registerLink.href = `subscribe.html?tab=register&role=${encodeURIComponent(requestedRole)}`;
+if (portal) {
+  if (loginPanel) loginPanel.hidden = false;
+  if (loginTitle) loginTitle.textContent = portal.title;
+  if (loginDescription) loginDescription.textContent = portal.description;
+  if (loginKicker) loginKicker.textContent = portal.kicker;
+  if (loginSystemName) loginSystemName.textContent = portal.system;
+  if (loginWelcomeTitle) loginWelcomeTitle.textContent = portal.name;
+  if (loginWelcomeDescription) loginWelcomeDescription.textContent = portal.description;
+  if (loginReturnLink) {
+    loginReturnLink.href = 'index.html#portals';
+    loginReturnLink.textContent = '← Choose a different portal';
+  }
+  if (registerLink) {
+    registerLink.href = portal.registerHref;
+    registerLink.textContent = portal.registerText;
+  }
+  document.title = `${portal.name} Sign In | RMRDC`;
+} else {
+  if (loginPanel) loginPanel.hidden = true;
+  window.location.replace('index.html#portals');
 }
 
 async function redirectIfLoggedIn() {
+  if (!portal) return;
   if (!window.db) {
     showLoginMessage('Sign-in is temporarily unavailable. Please try again later.', true);
     return;

@@ -1,3 +1,5 @@
+import { sendTransactionalEmail } from "../_shared/netlify-email.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": (Deno.env.get("CORS_ALLOWED_ORIGINS") || "*").split(",")[0].trim(),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -20,16 +22,8 @@ const staffEmails = () => (Deno.env.get("RMRDC_STAFF_EMAILS") || Deno.env.get("A
   .split(",").map(email => email.trim().toLowerCase()).filter(Boolean);
 
 async function sendEmail(to: string[], subject: string, html: string) {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key || !to.length) return { skipped: true };
-  const from = Deno.env.get("NOTIFICATION_FROM_EMAIL") || "RMRDC Research-to-Industry <onboarding@resend.dev>";
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, html }),
-  });
-  if (!response.ok) throw new Error(await response.text());
-  return await response.json();
+  if (!to.length) return { skipped: true };
+  return await sendTransactionalEmail({ to, subject, html });
 }
 
 async function resolveEmails(client: any, profiles: Array<{ id: string }>) {
@@ -193,7 +187,7 @@ Deno.serve(async (request) => {
     const actionLabel = testOnly ? "Open investor portal" : "View full business model &amp; 5-year projection";
     const html = `<div style="font-family:Arial,sans-serif;max-width:640px;color:#173d30"><div style="background:#075c36;padding:22px 26px;color:#fff"><strong style="font-size:18px">RMRDC Research-to-Industry</strong><div style="margin-top:5px;opacity:.82">Investor opportunity alert</div></div><div style="padding:26px">${testBanner}<div style="display:inline-block;background:#e7f5eb;color:#087244;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold">${approvalLabel}</div><h2 style="margin:16px 0 10px">${emailHeadline}</h2><p>${opportunityIntro}</p><table style="border-collapse:collapse;width:100%;margin:20px 0"><tr><td style="padding:9px 0;color:#68776f">Technology</td><td style="padding:9px 0">${title}</td></tr><tr><td style="padding:9px 0;color:#68776f">Sector</td><td style="padding:9px 0">${sector}</td></tr><tr><td style="padding:9px 0;color:#68776f">Readiness</td><td style="padding:9px 0">${trl}</td></tr></table>${pitchHtml}<a href="${escapeHtml(actionUrl)}" style="display:inline-block;background:#087244;color:#fff;padding:12px 16px;text-decoration:none;border-radius:6px">${actionLabel}</a><p style="font-size:12px;color:#68776f;margin-top:24px">Sign in to review the full Lean Canvas, FlexShift 5-Year Revenue Growth Projection, evidence, assumptions and controlled investment materials from RMRDC.</p></div></div>`;
     const emailResult = await sendEmail(recipientEmails, `${testOnly ? "[TEST] " : ""}New RMRDC opportunity: ${opportunity.title}`, html);
-    if (emailResult.skipped) return json({ error: "Email delivery was skipped because the provider or recipient is not configured." }, 503);
+    if (!("id" in emailResult)) return json({ error: "Email delivery was skipped because the provider or recipient is not configured." }, 503);
     return json({
       ok: true,
       event,

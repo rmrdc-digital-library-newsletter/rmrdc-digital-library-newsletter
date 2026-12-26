@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#0f5a2d"/>
-  <title>Sign In | RMRDC</title>
+  <title>Choose your workspace | RMRDC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -16,23 +16,24 @@
   <main class="auth-layout">
     <div class="auth-welcome" aria-hidden="true">
       <p class="auth-overline">RMRDC • NIGERIA</p>
-      <h1>Research.<br/>Industry.<br/><span>Impact.</span></h1>
-      <p>Discover knowledge. Connect ideas. Build industry.</p>
+      <h1 id="loginWelcomeTitle">Choose your workspace</h1>
+      <p id="loginWelcomeDescription">Select the RMRDC portal you want to access.</p>
     </div>
 
     <section class="auth-card" aria-labelledby="loginTitle">
       <a class="auth-brand" href="index.html" aria-label="RMRDC home">
         <img src="assets/rmrdc-logo.png" alt="RMRDC"/>
       </a>
-      <p class="auth-system-name">Research-to-Industry Intelligence Platform</p>
+      <p class="auth-system-name" id="loginSystemName">RMRDC Digital Platform</p>
       <div class="auth-heading">
-        <span class="auth-kicker">Secure portal access</span>
-        <h2 id="loginTitle">Welcome back</h2>
-        <p>Sign in to continue to your RMRDC workspace.</p>
+        <span class="auth-kicker" id="loginKicker">PORTAL ACCESS</span>
+        <h2 id="loginTitle">Opening sign-in…</h2>
+        <p id="loginDescription">Returning you to the RMRDC workspace selection.</p>
       </div>
 
-      <div id="loginMessage" class="auth-message hidden" role="status" aria-live="polite"></div>
-      <form id="loginForm" class="auth-form">
+      <div id="loginPanel" hidden>
+        <div id="loginMessage" class="auth-message hidden" role="status" aria-live="polite"></div>
+        <form id="loginForm" class="auth-form">
         <div class="auth-field">
           <label for="loginEmail">Email address</label>
           <input id="loginEmail" type="email" name="email" autocomplete="email" placeholder="name@example.com" required/>
@@ -47,11 +48,15 @@
         </div>
         <div class="auth-actions">
           <button class="auth-submit" type="submit">Sign in</button>
-          <a id="registerLink" class="auth-register" href="subscribe.html?tab=register">Register</a>
+          <div class="auth-register-wrap">
+            <span>New to RMRDC?</span>
+            <a id="registerLink" class="auth-register" href="subscribe.html?tab=register">Create an account</a>
+          </div>
         </div>
-      </form>
+        </form>
+      </div>
 
-      <p class="auth-return"><a href="index.html">← Back to the platform</a></p>
+      <p class="auth-return"><a id="loginReturnLink" href="index.html#portals">← Back to the platform</a></p>
     </section>
   </main>
   <script src="js/config.js"></script>

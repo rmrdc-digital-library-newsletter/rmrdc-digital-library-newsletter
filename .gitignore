@@ -20,3 +20,6 @@ Thumbs.db
 
 *.log
 supabase/.temp/
+
+# Local Netlify folder
+.netlify

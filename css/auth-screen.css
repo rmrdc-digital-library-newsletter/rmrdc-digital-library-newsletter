@@ -68,6 +68,7 @@
 .auth-brand{display:flex;width:100%;justify-content:center}
 .auth-brand img{width:76px;height:76px;object-fit:contain}
 .auth-system-name{margin:8px 0 26px;color:#466354;text-align:center;font-size:.78rem;font-weight:700;letter-spacing:.025em}
+[hidden]{display:none!important}
 .auth-heading{text-align:center}
 .auth-heading h2{margin:8px 0 6px;color:#123d2a;font-size:1.8rem;letter-spacing:-.04em}
 .auth-heading>p{margin:0 0 23px;color:#687b70;font-size:.9rem;line-height:1.5}
@@ -103,7 +104,7 @@
   cursor:pointer;
 }
 .auth-form-meta button:hover,.auth-return a:hover{text-decoration:underline}
-.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:3px}
+.auth-actions{display:grid;grid-template-columns:1fr;gap:14px;margin-top:3px}
 .auth-submit,.auth-register{
   display:flex;
   min-height:46px;
@@ -122,8 +123,29 @@
 .auth-submit{background:#0e6139;color:#fff}
 .auth-submit:hover{background:#094b2c;transform:translateY(-1px)}
 .auth-submit:disabled{opacity:.7;cursor:wait;transform:none}
-.auth-register{background:#fff;color:#0e6139}
-.auth-register:hover{background:#f0f7f2}
+.auth-register-wrap{
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  padding-top:14px;
+  border-top:1px solid #e3ebe5;
+}
+.auth-register-wrap>span{color:#66796e;font-size:.78rem}
+.auth-register{
+  width:100%;
+  padding:0 16px;
+  border-color:#c5d8ca;
+  background:linear-gradient(135deg,#f7fbf8,#eaf4ed);
+  color:#0e6139;
+  box-shadow:0 2px 6px rgba(17,58,43,.05);
+}
+.auth-register:hover{
+  border-color:#8fb49a;
+  background:linear-gradient(135deg,#edf7f0,#deeee3);
+  box-shadow:0 5px 12px rgba(17,58,43,.1);
+  transform:translateY(-1px);
+}
+.auth-register:focus-visible{outline:3px solid rgba(15,107,63,.25);outline-offset:2px}
 .auth-message{
   margin:0 0 16px;
   padding:11px 12px;
@@ -144,7 +166,6 @@
   .auth-card{margin:0;padding:30px 26px 24px}
 }
 @media(max-width:380px){
-  .auth-actions{grid-template-columns:1fr}
   .auth-card{padding:26px 20px 22px}
   .auth-form-meta span{font-size:.68rem}
 }

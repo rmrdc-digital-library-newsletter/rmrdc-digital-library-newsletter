@@ -28,6 +28,7 @@ create table if not exists public.publications (
   cover_url text not null,
   pdf_url text,
   pdf_path text,
+  gemini_document_name text,
   preview_url text,
   ebook_url text,
   ebook_entry text,
@@ -178,8 +179,17 @@ with check (exists (
   select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin', 'editor')
 ));
 
+drop policy if exists "staff delete publications" on public.publications;
+create policy "staff delete publications"
+on public.publications for delete
+to authenticated
+using (exists (
+  select 1 from public.profiles p where p.id = auth.uid() and p.role in ('admin', 'editor')
+));
+
 grant usage on schema public to anon, authenticated;
 grant select on public.publications to anon, authenticated;
+grant delete on public.publications to authenticated;
 grant select on public.publications_with_stats to anon, authenticated;
 grant insert on public.view_events to anon, authenticated;
 grant insert on public.download_events to anon, authenticated;

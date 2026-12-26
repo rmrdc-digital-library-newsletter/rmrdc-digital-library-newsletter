@@ -20,7 +20,7 @@ The repository is a static frontend with Supabase Edge Functions. PaddleOCR-VL t
 - `supabase/functions/_shared/publication-embedding.ts`: provider adapter for the existing 384-dimensional MiniLM embedding model.
 - `sql/SUPABASE_PUBLICATION_RAG_UPGRADE.sql`: publication RAG schema, status tracking, vector storage and hybrid search RPC.
 - `supabase/functions/ai-librarian/index.ts`: hybrid publication evidence retrieval with Gemini-grounded answers and viewer citations.
-- `js/technology-ai.js`: one profile-level Ask AI action; it does not expose secrets.
+- `js/technology-ai.js`: profile-level Ask AI Librarian action; it does not expose secrets.
 - `admin/js/document-intelligence.js`: staff process/retry table.
 
 ## Configuration
