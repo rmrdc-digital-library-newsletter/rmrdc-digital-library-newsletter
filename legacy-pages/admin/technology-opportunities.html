@@ -34,7 +34,7 @@
     <section class="v3-card" style="margin-top:16px">
       <span class="v3-label">Investor requests</span>
       <table class="workflow-table">
-        <thead><tr><th>Type</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+        <thead><tr><th>Type</th><th>Status</th><th>Created</th></tr></thead>
         <tbody id="requests"><tr><td colspan="4">Loading…</td></tr></tbody>
       </table>
     </section>
@@ -45,8 +45,13 @@
       <form id="form">
         <input id="title" placeholder="Technology title" required>
         <input id="sector" placeholder="Sector">
+        <input id="patentNo" placeholder="Patent number / reference">
+        <input id="state" placeholder="State(s) / feedstock location">
+        <input id="capex" type="number" min="0" placeholder="CapEx (₦)">
+        <input id="dealStructure" placeholder="Deal structure">
         <input id="trl" type="number" min="1" max="9" placeholder="TRL">
         <input id="summary" placeholder="Short summary">
+        <textarea id="relevance" placeholder="Relevance to industry"></textarea>
         <textarea id="problem" placeholder="Problem addressed"></textarea>
         <textarea id="technical" placeholder="Technical specifications (controlled)"></textarea>
         <input id="materials" placeholder="Raw materials, comma separated">
@@ -96,12 +101,28 @@
             <td>${RMRDCWorkflow.esc(item.sector || '—')}</td>
             <td>${item.trl || '—'}</td>
             <td>${RMRDCWorkflow.esc(item.visibility)}</td>
-            <td><button class="outline-btn" data-id="${item.id}" data-action="approve">${item.visibility === 'approved' ? 'Archive' : 'Approve'}</button></td>
+            <td>
+              <button class="outline-btn" data-id="${item.id}" data-action="approve">${item.visibility === 'approved' ? 'Archive' : 'Approve'}</button>
+              ${item.visibility === 'approved' ? `<button class="outline-btn" data-id="${item.id}" data-action="reprocess">Refresh recommendations</button>` : ''}
+            </td>
           </tr>
         `).join('') || '<tr><td colspan="5">No opportunities.</td></tr>';
 
         rows.querySelectorAll('[data-action]').forEach(button => {
           button.addEventListener('click', async () => {
+            if (button.dataset.action === 'reprocess') {
+              button.disabled = true;
+              try {
+                await processApprovedOpportunity(button.dataset.id);
+                alert('Recommendations refreshed.');
+              } catch (error) {
+                console.error('Could not refresh technology recommendations:', error);
+                alert(`The opportunity remains approved, but recommendations could not be refreshed: ${error.message}`);
+              } finally {
+                button.disabled = false;
+              }
+              return;
+            }
             const approved = button.textContent.trim() === 'Approve';
             const now = new Date().toISOString();
             const { error } = await db.from('technology_opportunities')
@@ -117,9 +138,27 @@
               alert('Could not update this opportunity. Please try again later.');
               return;
             }
+            if (approved) {
+              button.disabled = true;
+              try {
+                await processApprovedOpportunity(button.dataset.id);
+              } catch (processingError) {
+                console.error('Opportunity approved, but recommendation processing failed:', processingError);
+                alert(`The opportunity is approved, but recommendations could not be generated: ${processingError.message}`);
+              }
+            }
             await load();
           });
         });
+      }
+
+      async function processApprovedOpportunity(opportunityId) {
+        const { data, error } = await db.functions.invoke('on-technology-approved', {
+          body: { opportunity_id: opportunityId },
+        });
+        if (error) throw error;
+        if (data && data.error) throw new Error(data.error);
+        return data;
       }
 
       await load();
@@ -132,8 +171,13 @@
         const { error } = await db.from('technology_opportunities').insert({
           title: input('title').value,
           sector: input('sector').value,
+          patent_no: input('patentNo').value || null,
+          state: input('state').value || null,
+          capex_value: Number(input('capex').value) || null,
+          deal_structure: input('dealStructure').value || null,
           trl: Number(input('trl').value) || null,
           short_summary: input('summary').value,
+          relevance: input('relevance').value || null,
           problem_addressed: input('problem').value,
           technical_specifications: input('technical').value,
           raw_materials: split('materials'),
@@ -160,7 +204,7 @@
         .limit(25);
       if (requestResult.error) {
         console.error('Could not load investor requests:', requestResult.error);
-        requests.innerHTML = '<tr><td colspan="4">Could not load requests. Please try again later.</td></tr>';
+        requests.innerHTML = '<tr><td colspan="3">Could not load requests. Please try again later.</td></tr>';
         return;
       }
       requests.innerHTML = (requestResult.data || []).map(request => `
@@ -168,20 +212,16 @@
           <td>${RMRDCWorkflow.esc(request.request_type)}</td>
           <td>${RMRDCWorkflow.esc(request.status)}</td>
           <td>${new Date(request.created_at).toLocaleDateString()}</td>
-          <td><button class="outline-btn" type="button" data-review="${request.id}">Review</button></td>
         </tr>
-      `).join('') || '<tr><td colspan="4">No requests.</td></tr>';
-      requests.querySelectorAll('[data-review]').forEach(button => {
-        button.addEventListener('click', () => alert('Request review is not available here yet.'));
-      });
+      `).join('') || '<tr><td colspan="3">No requests.</td></tr>';
     })().catch(error => {
       console.error('Technology opportunities admin failed to load:', error);
       rows.innerHTML = '<tr><td colspan="5">Could not load opportunities. Please try again later.</td></tr>';
     });
   </script>
   <script src="../js/scroll-reveal.js"></script>
-  <script src="js/document-intelligence.js"></script>
-  <script src="js/document-registration.js"></script>
-  <script src="js/technology-workflow-alerts.js"></script>
+  <script src="../js/document-intelligence.js"></script>
+  <script src="../js/document-registration.js"></script>
+  <script src="../js/technology-workflow-alerts.js"></script>
 </body>
 </html>

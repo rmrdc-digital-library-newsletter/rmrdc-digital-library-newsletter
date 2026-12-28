@@ -8,8 +8,6 @@ const loginTitle = document.getElementById('loginTitle');
 const loginDescription = document.getElementById('loginDescription');
 const loginKicker = document.getElementById('loginKicker');
 const loginSystemName = document.getElementById('loginSystemName');
-const loginWelcomeTitle = document.getElementById('loginWelcomeTitle');
-const loginWelcomeDescription = document.getElementById('loginWelcomeDescription');
 const loginReturnLink = document.getElementById('loginReturnLink');
 const loginParams = new URLSearchParams(window.location.search);
 const portalRoles = ['library_user', 'researcher', 'investor', 'fabricator'];
@@ -77,8 +75,6 @@ if (portal) {
   if (loginDescription) loginDescription.textContent = portal.description;
   if (loginKicker) loginKicker.textContent = portal.kicker;
   if (loginSystemName) loginSystemName.textContent = portal.system;
-  if (loginWelcomeTitle) loginWelcomeTitle.textContent = portal.name;
-  if (loginWelcomeDescription) loginWelcomeDescription.textContent = portal.description;
   if (loginReturnLink) {
     loginReturnLink.href = 'index.html#portals';
     loginReturnLink.textContent = '← Choose a different portal';

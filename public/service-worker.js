@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rmrdc-cas-mobile-v24';
+const CACHE_NAME = 'rmrdc-cas-mobile-v25';
 const STATIC_ASSETS = [
   './css/styles.css',
   './css/layout-uniformity.css',

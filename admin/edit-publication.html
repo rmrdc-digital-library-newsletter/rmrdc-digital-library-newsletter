@@ -6,7 +6,7 @@
   <title>Edit Publication — Admin</title>
   <link rel="stylesheet" href="../css/styles.css" />
   <link rel="stylesheet" href="../css/layout-uniformity.css">
-  <link rel="stylesheet" href="css/scroll-reveal.css">
+  <link rel="stylesheet" href="../css/scroll-reveal.css">
 </head>
 <body class="admin-ui-body">
   <main class="admin-edit-page card">
@@ -25,7 +25,14 @@
       <div class="field"><label for="type">Type</label><input id="type" type="text" /></div>
       <div class="field"><label for="year">Year</label><input id="year" type="number" min="1900" max="2100" /></div>
       <div class="field"><label for="isbn">ISBN</label><input id="isbn" type="text" /></div>
+      <div class="field"><label for="issn">ISSN</label><input id="issn" type="text" /></div>
       <div class="field"><label for="doi">DOI</label><input id="doi" type="text" /></div>
+      <div class="field"><label for="publisher">Publisher</label><input id="publisher" type="text" /></div>
+      <div class="field"><label for="journal">Journal / Source</label><input id="journal" type="text" /></div>
+      <div class="field"><label for="volume">Volume</label><input id="volume" type="text" /></div>
+      <div class="field"><label for="issue">Issue</label><input id="issue" type="text" /></div>
+      <div class="field"><label for="pages">Pages</label><input id="pages" type="text" /></div>
+      <div class="field"><label for="language">Language</label><input id="language" type="text" /></div>
       <div class="field"><label for="price">Price (₦)</label><input id="price" type="number" min="0" step="0.01" /></div>
       <div class="field"><label><input id="isPaid" type="checkbox" /> Paid publication</label></div>
       <div class="field"><label for="publicationFormat">Publication format</label><select id="publicationFormat"><option value="pdf">PDF</option><option value="html">HTML eBook</option></select></div>
@@ -70,7 +77,7 @@
   <script src="../js/supabase-client.js"></script>
   <script src="../js/admin-gemini.js"></script>
   <script src="../js/admin.js"></script>
-  <script src="js/edit-publication.js"></script>
-  <script src="js/scroll-reveal.js"></script>
+  <script src="../js/edit-publication.js"></script>
+  <script src="../js/scroll-reveal.js"></script>
 </body>
 </html>

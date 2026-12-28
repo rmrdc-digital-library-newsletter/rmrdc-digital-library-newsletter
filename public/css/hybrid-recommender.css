@@ -1,0 +1,38 @@
+.hybrid-recommendations{margin:18px 0}
+.hybrid-recommendations .hybrid-preferences{padding:0 18px 14px;border-bottom:1px solid #e5ebe7}
+.hybrid-preferences summary{cursor:pointer;color:#245b43;font-size:12px;font-weight:700;padding:12px 0}
+.hybrid-preferences form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hybrid-preferences fieldset{min-width:0;margin:0;padding:10px;border:1px solid #e3e9e5;border-radius:8px}
+.hybrid-preferences legend{padding:0 4px;color:#315544;font-size:11px;font-weight:700}
+.hybrid-choice-grid{display:flex;flex-wrap:wrap;gap:8px 12px}
+.hybrid-choice-grid label{display:flex;align-items:center;gap:6px;color:#34443b;font-size:11px}
+.hybrid-choice-grid input{accent-color:#087244}
+.hybrid-range{display:flex;gap:10px}
+.hybrid-range label{display:grid;flex:1;gap:5px;color:#34443b;font-size:11px}
+.hybrid-range input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #dfe5e2;border-radius:6px}
+.hybrid-phone-label{display:grid;gap:5px;color:#34443b;font-size:11px}
+.hybrid-phone-label input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #dfe5e2;border-radius:6px}
+.hybrid-preference-actions{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.hybrid-preference-actions p,.hybrid-status{margin:0;color:#59675f;font-size:11px}
+.hybrid-status{padding:10px 18px}
+.hybrid-muted{color:#65736b;font-size:12px}
+.hybrid-technology-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 18px 18px}
+.hybrid-technology-card{min-width:0;padding:14px;border:1px solid #e1e8e3;border-radius:9px;background:#fff}
+.hybrid-card-meta{display:flex;justify-content:space-between;gap:8px;color:#476253;font-size:10px}
+.hybrid-card-meta strong{color:#087244}
+.hybrid-technology-card h4{margin:10px 0 6px;color:#183a2b;font-size:14px}
+.hybrid-technology-card p{margin:0;color:#59675f;font-size:11px;line-height:1.5}
+.hybrid-technology-card dl{display:grid;gap:5px;margin:12px 0;font-size:10px}
+.hybrid-technology-card dl div{display:flex;justify-content:space-between;gap:8px}
+.hybrid-technology-card dt{color:#66736b}
+.hybrid-technology-card dd{margin:0;text-align:right;color:#30473a}
+.hybrid-technology-card>a,.hybrid-notification>a{color:#087244;font-size:11px;font-weight:700;text-decoration:none}
+.hybrid-notifications{padding:0 18px 14px}
+.hybrid-notifications h4{margin:0 0 8px;color:#234c37;font-size:12px}
+.hybrid-notification{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #edf0ee}
+.hybrid-notification.is-unread{background:#f2f8f4}
+.hybrid-notification p{margin:3px 0;color:#59675f;font-size:11px}
+.hybrid-notification small{color:#68766e;font-size:10px}
+.hybrid-notification button{border:0;background:none;color:#087244;font-size:10px;cursor:pointer}
+@media(max-width:900px){.hybrid-technology-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hybrid-preferences form,.hybrid-technology-grid{grid-template-columns:1fr}.hybrid-preference-actions{align-items:flex-start;flex-direction:column}.hybrid-notification{align-items:flex-start;flex-wrap:wrap}}

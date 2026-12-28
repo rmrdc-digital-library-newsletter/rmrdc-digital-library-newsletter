@@ -14,19 +14,28 @@ function animate(id,target){
  requestAnimationFrame(step);
 }
 async function loadKPIs(){
+ const knowledgeCount=document.getElementById('knowledgeBasePublicationCount');
+ if(!window.db){
+   if(knowledgeCount)knowledgeCount.textContent='Unavailable';
+   return;
+ }
  try{
-   let pubs=0,users=0;
-   if(window.db){
-     const p=await window.db.from('publications').select('*',{count:'exact',head:true});
-     const u=await window.db.from('profiles').select('*',{count:'exact',head:true});
-     pubs=p.count||0;
-     users=u.count||0;
-   }
-   animate('kpiPublications',pubs);
-   animate('kpiReaders',users);
-   animate('kpiDownloads','1.2K');
-   animate('kpiMostRead',850);
- }catch(e){console.warn(e);}
+   const p=await window.db.from('publications').select('id',{count:'exact',head:true});
+   if(p.error)throw p.error;
+   if(p.count===null)throw new Error('Publication count was not returned.');
+   animate('kpiPublications',p.count);
+   animate('knowledgeBasePublicationCount',p.count);
+ }catch(e){
+   console.warn('Could not load Knowledge Base publication count:',e);
+   if(knowledgeCount)knowledgeCount.textContent='Unavailable';
+ }
+ try{
+   const u=await window.db.from('profiles').select('*',{count:'exact',head:true});
+   if(u.error)throw u.error;
+   animate('kpiReaders',u.count||0);
+ }catch(e){console.warn('Could not load reader KPI:',e);}
+ animate('kpiDownloads','1.2K');
+ animate('kpiMostRead',850);
 }
 document.addEventListener('DOMContentLoaded',loadKPIs);
 })();

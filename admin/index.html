@@ -11,9 +11,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib/dist/pdf-lib.min.js"></script>
 <meta name="theme-color" content="#0f5a2d" />
-<link rel="manifest" href="manifest.webmanifest" />
+<link rel="manifest" href="../manifest.webmanifest" />
   <link rel="stylesheet" href="../css/layout-uniformity.css">
-  <link rel="stylesheet" href="css/scroll-reveal.css">
+  <link rel="stylesheet" href="../css/admin-dashboard.css">
+  <link rel="stylesheet" href="../css/scroll-reveal.css">
 </head>
 <body class="admin-ui-body">
   <div class="admin-shell-v2">
@@ -29,7 +30,6 @@
       </div>
 
       <div class="admin-profile-card">
-        <div class="admin-profile-icon">◆</div>
         <div>
           <strong id="sidebarUserName">Welcome, Admin</strong>
           <span id="sidebarRole">Administrator</span>
@@ -37,30 +37,31 @@
       </div>
 
       <nav class="admin-menu-v2" aria-label="Admin navigation">
-        <a href="#dashboard" data-admin-section="dashboard" class="active"><span>▦</span>Dashboard</a>
-        <a href="#upload" data-admin-section="upload"><span>⇧</span>Upload Publication</a>
-        <a href="#researchIntelligence" data-admin-section="researchIntelligence"><span>✦</span>Research Intelligence</a>
-        <a href="#technologyUpload" data-admin-section="technologyUpload"><span>⚗</span>Add Technology</a>
-        <a href="#register" data-admin-section="register"><span>＋</span>Register User</a>
-        <a href="#publications" data-admin-section="publications"><span>▤</span>Manage Publications</a>
-        <a href="#subscribers" data-admin-section="subscribers"><span>👥</span>Subscribers</a>
-        <a href="#rawMaterials" data-admin-section="rawMaterials"><span>⛏</span>Raw Materials Admin</a><a href="technology-opportunities.html"><span>◇</span>Technology Opportunities</a><a href="engagement-requests.html"><span>↔</span>Engagement Requests</a>
-        <a href="#emailNotifications" data-admin-section="emailNotifications"><span>✉</span>Alert Notifications</a>
-        <a href="#analytics" data-admin-section="analytics"><span>▥</span>Analytics</a>
-        <a href="#settings" data-admin-section="settings"><span>⚙</span>Settings</a>
-        <a href="#activityLogs" data-admin-section="activityLogs"><span>☷</span>Activity Logs</a>
-              <button class="admin-nav-btn" type="button" data-section="bulletins">CAS Bulletin</button>
+        <a href="#dashboard" data-admin-section="dashboard" class="active">Dashboard</a>
+        <a href="#upload" data-admin-section="upload">Upload Publication</a>
+        <a href="#researchIntelligence" data-admin-section="researchIntelligence">Research Intelligence</a>
+        <a href="#technologyUpload" data-admin-section="technologyUpload">Add Technology</a>
+        <a href="#register" data-admin-section="register">Register User</a>
+        <a href="#adminAccess" data-admin-section="adminAccess" class="super-admin-only hidden">Manage Admin Access</a>
+        <a href="#publications" data-admin-section="publications">Manage Publications</a>
+        <a href="#subscribers" data-admin-section="subscribers">Subscribers</a>
+        <a href="#rawMaterials" data-admin-section="rawMaterials">Raw Materials Admin</a>
+        <a href="technology-opportunities.html">Technology Opportunities</a>
+        <a href="engagement-requests.html">Engagement Requests</a>
+        <a href="#emailNotifications" data-admin-section="emailNotifications">Alert Notifications</a>
+        <a href="#analytics" data-admin-section="analytics">Analytics</a>
+        <a href="#activityLogs" data-admin-section="activityLogs">Activity Logs</a>
+        <a href="#bulletins" data-admin-section="bulletins">CAS Bulletin</a>
       </nav>
 
       <div class="admin-sidebar-footer-v2">
         <a class="admin-view-library-v2" href="../index.html"><span>↗</span> View Library</a>
-        <button id="signOutBtn" class="admin-logout-v2" type="button">↪ Logout</button>
+        <button id="signOutBtn" class="admin-logout-v2" type="button">Logout</button>
       </div>
     </aside>
 
     <div class="admin-main-v2">
       <header class="admin-topbar-v2">
-        <button class="menu-toggle-v2" type="button" aria-label="Toggle menu">☰</button>
         <div>
           <p class="admin-kicker">Raw Materials Research and Development Council</p>
           <h2>Admin Dashboard</h2>
@@ -98,23 +99,18 @@
 
         <section id="statsSection" class="stats-grid-v2 hidden" aria-label="Dashboard statistics">
           <article class="stat-card-v2">
-            <div class="stat-icon green">📖</div>
             <div><p>Total Publications</p><strong id="statPublications">0</strong><span id="statPublicationsHint">Library records</span></div>
           </article>
           <article class="stat-card-v2">
-            <div class="stat-icon blue">👥</div>
             <div><p>Total Users</p><strong id="statUsers">0</strong><span>Registered profiles</span></div>
           </article>
           <article class="stat-card-v2">
-            <div class="stat-icon purple">💌</div>
             <div><p>Subscribers</p><strong id="statSubscribers">0</strong><span>Research interests</span></div>
           </article>
           <article class="stat-card-v2">
-            <div class="stat-icon orange">👁</div>
             <div><p>Total Views</p><strong id="statViews">0</strong><span>Reader activity</span></div>
           </article>
           <article class="stat-card-v2">
-            <div class="stat-icon red">⬇</div>
             <div><p>Total Downloads</p><strong id="statDownloads">0</strong><span>PDF downloads</span></div>
           </article>
         </section>
@@ -182,6 +178,41 @@
           </article>
         </section>
 
+        <section id="adminAccessSection" class="admin-panel-v2 card hidden">
+          <div class="section-head">
+            <div>
+              <p class="section-tag">Super Admin only</p>
+              <h2>Manage Administrator Access</h2>
+              <p class="muted">Grant or remove Admin access for existing accounts, or invite a new administrator. Super Admin accounts are protected from changes here.</p>
+            </div>
+          </div>
+          <form id="adminInviteForm" class="grid-two">
+            <div class="field">
+              <label for="adminInviteName">Full name</label>
+              <input id="adminInviteName" type="text" autocomplete="name" required />
+            </div>
+            <div class="field">
+              <label for="adminInviteEmail">Email address</label>
+              <input id="adminInviteEmail" type="email" autocomplete="email" required />
+            </div>
+            <div class="form-actions span-two">
+              <button id="adminInviteSubmit" class="btn btn-primary" type="submit">Invite as Admin</button>
+              <button id="refreshAdminAccountsBtn" class="btn btn-secondary" type="button">Refresh accounts</button>
+            </div>
+          </form>
+          <div id="adminAccessMessage" class="notice hidden" role="status" aria-live="polite"></div>
+          <div class="field">
+            <label for="adminAccountsSearch">Find an existing account</label>
+            <input id="adminAccountsSearch" type="search" placeholder="Search by name or email" />
+          </div>
+          <div class="table-scroll-v2">
+            <table class="admin-table-v2">
+              <thead><tr><th>Name</th><th>Email</th><th>Account status</th><th>Role</th><th>Admin access</th></tr></thead>
+              <tbody id="adminAccountsTable"><tr><td colspan="5">Loading accounts...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
         <section id="upload" class="admin-panel-v2 card hidden">
           <div class="section-head">
             <div>
@@ -198,15 +229,27 @@
             <div class="isbn-lookup-panel span-two">
               <div>
                 <strong>Multi-Source Metadata Lookup</strong>
-                <p>Enter an ISBN, then fetch metadata from Open Library, Google Books, CrossRef and Library of Congress. Review before uploading.</p>
+                <p>Enter an ISBN, ISSN, or DOI. Metadata is fetched from public scholarly catalogs and only fills blank fields.</p>
               </div>
+              <label class="metadata-lookup-input" for="metadataIdentifier">ISBN, ISSN, or DOI
+                <input id="metadataIdentifier" type="text" autocomplete="off" placeholder="ISBN, 1234-567X, or https://doi.org/..." />
+              </label>
               <div class="isbn-actions"><button id="isbnLookupBtn" class="btn btn-secondary" type="button">Lookup Metadata</button><button id="scanIsbnBtn" class="btn btn-primary" type="button">Scan ISBN Barcode</button></div>
             </div>
             <div id="isbnLookupStatus" class="notice hidden span-two"></div>
             <div class="field"><label for="doi">DOI</label><input id="doi" type="text" placeholder="10.xxxx/xxxxx" /></div>
+            <div class="field"><label for="issn">ISSN</label><input id="issn" type="text" placeholder="1234-567X" /></div>
+            <div class="field"><label for="publisher">Publisher</label><input id="publisher" type="text" /></div>
+            <div class="field"><label for="journal">Journal / Source</label><input id="journal" type="text" /></div>
+            <div class="field"><label for="volume">Volume</label><input id="volume" type="text" /></div>
+            <div class="field"><label for="issue">Issue</label><input id="issue" type="text" /></div>
+            <div class="field"><label for="pages">Pages</label><input id="pages" type="text" placeholder="e.g. 10–24" /></div>
+            <div class="field"><label for="language">Language</label><input id="language" type="text" placeholder="e.g. English" /></div>
+            <div class="field span-two"><label for="coverUrl">Cover image URL (optional)</label><input id="coverUrl" type="url" placeholder="https://..." /></div>
             <div class="field"><label for="price">Price (₦)</label><input id="price" type="number" min="0" step="0.01" placeholder="0.00" /></div>
             <div class="field"><label for="researchAreas">Research Areas / Topics</label><input id="researchAreas" type="text" placeholder="cassava, food science, biotechnology" /></div>
             <div class="field span-two"><label for="abstract">Abstract / Description</label><textarea id="abstract" rows="5" required></textarea></div>
+            <div class="field span-two"><div class="summary-generation-actions"><button id="generatePublicationSummaryBtn" class="btn btn-secondary" type="button">Generate Abstract / Summary</button><button id="replacePublicationSummaryBtn" class="btn btn-secondary" type="button">Replace all</button></div><p id="generatePublicationSummaryStatus" class="muted" role="status" aria-live="polite"></p></div>
 
             <div class="intelligence-form-banner span-two">
               <div><strong>Research Intelligence Profile</strong><p>Go beyond bibliographic metadata. Add the signals that help researchers quickly decide why this work matters, what it found, how it can be reused and where the research gaps remain.</p></div>
@@ -222,7 +265,7 @@
             <div class="field"><label for="keywords">Keywords / discovery terms</label><input id="keywords" placeholder="Add comma-separated search terms" /></div>
             <div class="field"><label for="researchLimitations">Limitations</label><textarea id="researchLimitations" rows="3" placeholder="Important limitations researchers should know before using the findings."></textarea></div>
             <div class="field"><label for="recommendedFor">Recommended for</label><textarea id="recommendedFor" rows="3" placeholder="Researchers, postgraduate students, policy analysts, laboratories, specific disciplines, etc."></textarea></div>
-            <div class="field"><label for="cover">Cover image</label><input id="cover" type="file" accept="image/*" required /><small class="cover-upload-tip">Recommended cover: portrait JPG/PNG, 600 × 850px. Use the front cover page for best display.</small></div>
+            <div class="field"><label for="cover">Cover image</label><input id="cover" type="file" accept="image/*" /><small class="cover-upload-tip">Optional if a cover image URL is provided above. Recommended cover: portrait JPG/PNG, 600 × 850px.</small></div>
             
             <div class="field span-two">
               <label>Publication File Type</label>
@@ -334,8 +377,8 @@
           </div>
           <div class="table-scroll-v2">
             <table class="admin-table-v2">
-              <thead><tr><th>Title</th><th>Author(s)</th><th>Type</th><th>Year</th><th>ISBN</th><th>DOI</th><th>Research Areas</th><th>Price</th><th>Views</th><th>Downloads</th><th>Actions</th></tr></thead>
-              <tbody id="publicationsTable"><tr><td colspan="11">No publications loaded.</td></tr></tbody>
+              <thead><tr><th>Title</th><th>Author(s)</th><th>Type</th><th>Year</th><th>ISBN</th><th>DOI</th><th>Research Areas</th><th>Price</th><th>Views</th><th>Downloads</th><th>Indexing</th><th>Actions</th></tr></thead>
+              <tbody id="publicationsTable"><tr><td colspan="12">No publications loaded.</td></tr></tbody>
             </table>
           </div>
           <div id="adminList" class="admin-list hidden"></div>
@@ -363,11 +406,6 @@
           </div>
           <p class="muted">Use this section to upload Mineral Raw Material Profiles and Agro Raw Materials Profiles. It is integrated into the existing Library Admin panel.</p>
           <iframe class="raw-materials-admin-frame" src="../raw-materials/admin.html" title="Raw Materials Admin"></iframe>
-        </section>
-
-        <section id="settings" class="admin-panel-v2 card hidden">
-          <div class="section-head"><div><p class="section-tag">System</p><h2>Settings</h2></div></div>
-          <div class="settings-list-v2"><label class="check-row-v2"><input type="checkbox" checked disabled /> Public library browsing enabled</label><label class="check-row-v2"><input type="checkbox" checked disabled /> PDF flipbook viewer enabled</label><label class="check-row-v2"><input type="checkbox" checked disabled /> Targeted email and WhatsApp matching enabled</label><p class="muted">Advanced settings can later be connected to a database table if you want admins to edit them from this page.</p></div>
         </section>
 
         <section id="activityLogs" class="admin-panel-v2 card hidden">
@@ -446,7 +484,7 @@
   <script src="../js/supabase-client.js"></script>
   <script src="../js/admin-gemini.js"></script>
   <script src="../js/admin.js"></script>
-  <script src="js/site-menu.js"></script>
+  <script src="../js/site-menu.js"></script>
 
   <div id="isbnScannerModal" class="isbn-scanner-modal hidden" role="dialog" aria-modal="true">
     <div class="isbn-scanner-dialog">
@@ -456,7 +494,7 @@
           <h2>Scan ISBN Barcode</h2>
           <p>Point your camera at the book barcode. ISBN barcodes are usually EAN-13.</p>
         </div>
-        <button id="closeScannerBtn" class="isbn-scanner-close" type="button">×</button>
+        <button id="closeScannerBtn" class="isbn-scanner-close" type="button" aria-label="Close ISBN scanner">×</button>
       </div>
 
       <div class="scanner-video-wrap">
@@ -473,7 +511,7 @@
     </div>
   </div>
 
-<script src="js/pwa.js"></script>
-  <script src="js/scroll-reveal.js"></script>
+<script src="../js/pwa.js"></script>
+  <script src="../js/scroll-reveal.js"></script>
 </body>
 </html>

@@ -94,16 +94,22 @@ jobs:
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add SUPABASE_ACCESS_TOKEN to GitHub Actions secrets."; exit 1; }
 
-      - name: Deploy changed application and email functions
+      - name: Deploy application and Supabase functions
         run: |
           for function in \
             ai-librarian \
+            index-publication \
+            manage-admin-users \
+            on-technology-approved \
+            investor-subscription \
             notify-enquiry \
             notify-publication-subscribers \
             notify-technology-workflow \
             send-cas-bulletin \
             send-cas-email-campaigns \
-            send-publication-email
+            send-email-alert \
+            send-publication-email \
+            generate-publication-profile
           do
             npx --yes supabase@latest functions deploy "$function" \
               --remote="$SUPABASE_PROJECT_REF" \

@@ -99,6 +99,34 @@ const el = {
 
 document.getElementById('yearNow').textContent = new Date().getFullYear();
 
+const homeClocks = document.querySelectorAll('[data-home-clock]');
+if (homeClocks.length) {
+  const homeClockStrip = document.querySelector('[data-home-clock-strip]');
+  const homeClockFormatter = new Intl.DateTimeFormat('en-NG', {
+    timeZone: 'Africa/Lagos',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  });
+  const updateHomeClock = () => {
+    const now = new Date();
+    const label = `${homeClockFormatter.format(now)} WAT`;
+    homeClocks.forEach(clock => {
+      clock.textContent = label;
+      clock.dateTime = now.toISOString();
+    });
+    homeClockStrip.hidden = false;
+  };
+
+  updateHomeClock();
+  setInterval(updateHomeClock, 1000);
+}
+
 function normalize(text = '') {
   return String(text).toLowerCase().trim();
 }

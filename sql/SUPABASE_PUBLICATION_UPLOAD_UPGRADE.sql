@@ -3,7 +3,14 @@
 
 alter table public.publications
   add column if not exists isbn text,
+  add column if not exists issn text,
   add column if not exists doi text,
+  add column if not exists publisher text,
+  add column if not exists journal text,
+  add column if not exists volume text,
+  add column if not exists issue text,
+  add column if not exists pages text,
+  add column if not exists language text,
   add column if not exists citation text,
   add column if not exists price numeric(12,2) not null default 0,
   add column if not exists is_paid boolean not null default false,

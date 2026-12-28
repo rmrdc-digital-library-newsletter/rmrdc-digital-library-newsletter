@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rmrdc-cas-mobile-v14';
+const CACHE_NAME = 'rmrdc-cas-mobile-v15';
 const APP_SHELL = [
   './',
   './index.html',

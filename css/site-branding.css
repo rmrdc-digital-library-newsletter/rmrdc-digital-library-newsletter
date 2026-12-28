@@ -1,0 +1,9 @@
+.site-header .brand-subtitle{margin:3px 0 0;color:#d9eee0;font-size:.72rem;line-height:1.25}
+.site-header .top-nav .portal-nav-dropdown{position:relative;display:flex;align-items:center}
+.site-header .portal-nav-dropdown>button{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.site-header .portal-nav-dropdown>button:hover,.site-header .portal-nav-dropdown>button:focus-visible,.site-header .portal-nav-dropdown>button[aria-expanded=true]{background:rgba(255,255,255,.12);outline:none}
+.site-header .portal-nav-menu{position:absolute;z-index:1000;top:100%;left:0;display:none;width:225px;padding:7px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#064523;box-shadow:0 14px 28px rgba(0,0,0,.25)}
+.site-header .portal-nav-dropdown:hover .portal-nav-menu,.site-header .portal-nav-dropdown:not([data-dismissed=true]):focus-within .portal-nav-menu,.site-header .portal-nav-dropdown>button[aria-expanded=true]+.portal-nav-menu{display:grid}
+.site-header .top-nav .portal-nav-menu a{display:block;padding:10px 11px!important;border-radius:7px!important;color:#fff!important;font-size:11px!important;text-decoration:none}
+.site-header .top-nav .portal-nav-menu a:hover,.site-header .top-nav .portal-nav-menu a:focus-visible{background:rgba(255,255,255,.13)!important}
+@media(max-width:760px){.site-header .top-nav{overflow:visible!important;flex-wrap:wrap!important}.site-header .top-nav .portal-nav-dropdown{position:static}.site-header .portal-nav-menu{top:calc(100% + 3px);left:10px;max-width:calc(100vw - 40px)}}

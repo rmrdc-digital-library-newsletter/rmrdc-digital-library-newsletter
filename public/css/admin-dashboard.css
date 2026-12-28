@@ -1,0 +1,50 @@
+.summary-generation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#generatePublicationSummaryStatus {
+  min-height: 1.25rem;
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+
+.metadata-lookup-input {
+  flex: 1 1 280px;
+  min-width: 0;
+  color: #24352b;
+  font-size: .86rem;
+  font-weight: 600;
+}
+
+.metadata-lookup-input input {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.isbn-actions .is-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.isbn-actions .is-loading::before {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: admin-spin .7s linear infinite;
+}
+
+@keyframes admin-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isbn-actions .is-loading::before {
+    animation: none;
+  }
+}

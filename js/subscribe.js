@@ -17,7 +17,30 @@
     {group:'Science, Technology & Sustainability',items:['Pharmaceuticals','Biotechnology','Digital Technologies','Renewable Energy','Bioenergy','Environmental Technologies','Water Technologies','Waste-to-Value']},
     {group:'Other',items:['Other']}
   ];
-  let selected=new Set();
+  const pilotInterestMap={
+    'Solid Minerals':['Mining & Minerals'],
+    'Agro-Processing & Bio-Materials':['Agriculture & Agro-processing','Biotechnology'],
+    'Agro-Industrial & Cosmetics':['Agriculture & Agro-processing','Shea','Food & Beverage'],
+    'Pharmaceuticals':['Pharmaceuticals'],
+    'Industrial Chemicals':['Chemicals & Petrochemicals']
+  };
+  let initialPilotAlertPreferences=null;
+  try{
+    const saved=JSON.parse(localStorage.getItem('rmrdcHomepageAlertPreferences')||'null');
+    if(saved&&typeof saved==='object'){
+      initialPilotAlertPreferences={
+        sectors:Array.isArray(saved.sectors)?saved.sectors.filter(value=>typeof value==='string'):[],
+        email:saved.email===true,
+        whatsapp:saved.whatsapp===true
+      };
+    }
+  }catch(error){
+    console.warn('Unable to load saved pilot alert preferences.',error);
+  }
+  const availableInterests=new Set(interests.flatMap(group=>group.items));
+  let selected=new Set((initialPilotAlertPreferences?.sectors||[])
+    .flatMap(sector=>pilotInterestMap[sector]||[])
+    .filter(interest=>availableInterests.has(interest)));
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
   const notify=(el,text,error=false)=>{if(!el)return;el.textContent=text;el.classList.remove('hidden');el.classList.toggle('error',error)};
   function renderInterests(filter=''){
@@ -83,6 +106,11 @@
   if(selectedPortalName)selectedPortalName.textContent=portalNames[role];
   if(roleFields)roleFields.innerHTML=fieldTemplates[role]||'';
   if(interestLabel)interestLabel.textContent=role==='investor'?'Investment Interests':role==='researcher'?'Research Interests':'Areas of Interest';
+  if(initialPilotAlertPreferences){
+    renderSelected();
+    document.getElementById('subEmailAlerts').checked=initialPilotAlertPreferences.email;
+    document.getElementById('subWhatsappAlerts').checked=initialPilotAlertPreferences.whatsapp;
+  }
   function roleData(role){const ids={researcher:['institution','position','researchStage','orcid','bio'],investor:['orgType','position','preferredTrl','investmentStage','investmentSize','engagementModels'],library_user:['userCategory','alertFrequency','subjectAreas'],fabricator:['fabricationSpecialisation','equipmentCategories','capacity','coverage','certifications','servicesOffered']}[role]||[];return Object.fromEntries(ids.map(id=>[id,document.getElementById(id)?.value?.trim()||'']));}
   async function saveProfile(profile,user){
     if(!window.db||!user)throw new Error('Authentication service is not configured.');

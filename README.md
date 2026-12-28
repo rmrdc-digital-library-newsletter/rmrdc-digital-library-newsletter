@@ -45,7 +45,7 @@ Important: `index.html` must stay at the top level.
 2. Wait until the database is ready.
 3. Open **SQL Editor**.
 4. Copy everything from `supabase/setup.sql` and run it.
-5. Run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add the full publication upload schema and Storage permissions. This is required for existing projects too.
+5. Run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add the full publication upload schema, bibliographic metadata fields, and Storage permissions. This is required for existing projects too.
 6. Run `sql/SUPABASE_PUBLICATION_RAG_UPGRADE.sql` to add page-vector storage, hybrid retrieval, indexing status, and the publication profile fields to existing deployments.
 
 This creates:
@@ -57,6 +57,38 @@ This creates:
 - `publications_with_stats`
 - role-based security rules
 
+## Super Admin account management
+
+Run `sql/SUPABASE_SUPER_ADMIN_UPGRADE.sql` in the Supabase SQL Editor, then bootstrap the first Super Admin with the email address of an existing Supabase account. Replace the placeholder and run:
+
+```sql
+do $$
+declare
+  bootstrap_user_id uuid;
+begin
+  select id into bootstrap_user_id
+  from auth.users
+  where lower(email) = lower('YOUR_SIGN_IN_EMAIL');
+
+  if bootstrap_user_id is null then
+    raise exception 'No Supabase account found for that email';
+  end if;
+
+  insert into public.super_admins (user_id)
+  values (bootstrap_user_id)
+  on conflict (user_id) do nothing;
+
+  insert into public.profiles (id, full_name, role)
+  select id, coalesce(raw_user_meta_data->>'full_name', email), 'admin'
+  from auth.users
+  where id = bootstrap_user_id
+  on conflict (id) do update set role = 'admin';
+end
+$$;
+```
+
+Deploy the staff-only `manage-admin-users` Edge Function (`supabase functions deploy manage-admin-users`) or let the production deployment workflow deploy it. The Super Admin dashboard section can promote existing accounts, restore their prior role when removing Admin access, and invite new administrators. Super Admin accounts cannot be changed from that screen. Invitations use Supabase Auth email delivery and redirect to `/reset-password.html`; configure Auth SMTP, the site's redirect allow list, and `CORS_ALLOWED_ORIGINS` for the exact site origin before inviting staff. Do not grant anyone the `service_role` key.
+
 ## Publication AI Auto Fill
 
 Deploy the staff-only profile generator after setting both the Gemini and Hugging Face keys as Supabase Edge Function secrets. Autofill retrieves the most relevant excerpts for each field with MiniLM, then asks Gemini to write only what those excerpts support:
@@ -67,7 +99,9 @@ supabase secrets set CORS_ALLOWED_ORIGINS="https://rmrdc-cas.netlify.app,http://
 supabase functions deploy generate-publication-profile
 ```
 
-The Auto Fill action extracts text from sampled pages across the PDF, including its opening and closing pages. It retrieves field-specific evidence before asking Gemini for the abstract and research profile; unsupported fields remain empty. Scanned PDFs can still upload and be OCR-indexed when the OCR worker is configured, but require searchable text for pre-upload autofill. API keys stay server-side.
+The Auto Fill action extracts text from sampled PDF pages, including opening and closing pages, and retrieves field-specific evidence before asking Gemini for the research profile. The separate Generate Abstract / Summary action fills only blank fields; use Replace all and confirm to overwrite an existing abstract or key findings. It can use entered publication metadata when searchable PDF text is unavailable, and unsupported claims remain blank. Scanned PDFs can still upload and be OCR-indexed when the OCR worker is configured. API keys stay server-side.
+
+The publication metadata lookup accepts ISBN, ISSN, or DOI in one input, normalizes common prefixes and punctuation, and fills only blank form fields. It tries Open Library then Google Books for ISBNs, Crossref then OpenAlex and Semantic Scholar for DOIs, and OpenAlex then Crossref's journal endpoint for ISSNs. Missing bibliographic fields are reported for manual review; these public metadata lookups require no API keys.
 
 ## AI Librarian (Publication RAG)
 
@@ -75,7 +109,7 @@ AI Librarian combines the canonical publication/Research Intelligence record, pa
 
 AI Librarian is available without an account. Its Edge Function accepts public requests, so configure provider quotas and monitor anonymous usage to manage AI-service costs.
 
-Users can attach one PDF of up to 50 MB to chat alongside the RMRDC catalog. Gemini-hosted user files expire automatically after 48 hours. Configure `GEMINI_API_KEY` in Netlify's environment variables for `start-pdf-upload`, as well as in Supabase Edge Function secrets for chat; neither function returns the key to the browser.
+Users can attach one PDF of up to 15 MB to chat alongside the RMRDC catalog. The AI Librarian Edge Function uploads temporary Gemini Files API documents, which expire automatically after 48 hours and are not added to the permanent RMRDC File Search Store. Configure `GEMINI_API_KEY` and `GEMINI_FILE_SEARCH_STORE_NAME` in Supabase Edge Function secrets; the API key remains server-side.
 
 Admin PDF uploads are indexed into the permanent Gemini File Search Store after their existing Supabase Storage and publication-row saves complete. Set these Netlify function environment variables: `GEMINI_API_KEY`, `GEMINI_FILE_SEARCH_STORE_NAME` (`fileSearchStores/<id>`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The Gemini key and store name must also be set as Supabase Edge Function secrets for Librarian retrieval. Admin functions verify the bearer token against Supabase Auth and the caller's `profiles.role` (`admin` or `editor`) before allowing File Search uploads or deletes. If not already applied, run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add `gemini_document_name` and the staff delete policy.
 
@@ -277,6 +311,14 @@ After upload:
 
 These counters are visible on the homepage sort option and in the viewer sidebar.
 
+## Search indexing and privacy-friendly analytics
+
+- Public page metadata, canonicals, social cards and homepage structured data are injected by `app/site-chrome.ts`.
+- `app/sitemap.ts` generates the public sitemap from the site routes and the pilot/patent catalogue; `public/robots.txt` points crawlers to it.
+- The Search Console HTML-file verification is served from `/googlef249c90fbd836302.html`; deploy the site and choose the HTML file verification method in Search Console. Alternatively, replace `YOUR_VERIFICATION_CODE` in `app/site-chrome.ts` if using the HTML-tag method.
+- Google Analytics is inactive by default. To enable it, replace `G-XXXXXXXXXX` in `public/js/privacy-analytics.js` with the GA4 Measurement ID and redeploy. The event allowlist excludes private routes and does not send search terms, account identifiers or other event parameters.
+- The social preview image is `public/assets/og-image.png` (1200 × 630). Replace it with approved RMRDC artwork if desired, keeping the same dimensions and URL.
+
 ---
 
 ## How roles work
@@ -368,9 +410,9 @@ The v3 migration adds an additive research-to-industry workflow without replacin
 
 Basic discovery is public. Detailed technical, production, market, investment, regulatory and engagement fields are treated as controlled information. An active record in `platform_subscriptions` unlocks premium fields in the opportunity detail page.
 
-The investor portal loads published records from `public_technology_opportunities` and links each approved record to its Lean Canvas. From **Admin → Technology Opportunities**, an authenticated RMRDC admin or editor can import the 80 static patent/TIC assets and six investor examples as approved opportunities. The signed-in staff member is recorded as creator and approver for new records; matching drafts retain their creator and record the signed-in staff member as approver. Re-running the import skips already-approved titles, promotes matching drafts, and preserves archived records while adding a new approved entry for that static card. Patent references are retained in the imported summary for compatibility with deployments that do not have the optional `patent_reference` column. Demo match percentages and market signals are not imported. Model generation requires an active investor subscription and uses approved database data plus any processed document evidence; when documents are unavailable, the Lean Canvas identifies that it relies on the approved record only.
+The investor portal loads published records from `public_technology_opportunities` and links each approved record to its Lean Canvas. From **Admin → Technology Opportunities**, an authenticated RMRDC admin or editor can import the 80 static patent/TIC assets, six investor examples, and the 46 homepage pilot/patent records as approved opportunities. The signed-in staff member is recorded as creator and approver for new records; matching drafts retain their creator and record the signed-in staff member as approver. Re-running the import skips duplicate patent references, promotes matching drafts, refreshes recommendations for approved records, and preserves archived records while adding a new approved entry for that static card. Patent references are retained in the imported summary for compatibility with deployments that do not have the optional `patent_reference` column. Demo match percentages and market signals are not imported. Model generation requires an active investor subscription and uses approved database data plus any processed document evidence; when documents are unavailable, the Lean Canvas identifies that it relies on the approved record only.
 
-For real payment processing, connect the subscription activation workflow to the organisation's selected payment provider. The supplied migration intentionally does not invent a payment provider or expose secret credentials.
+Investor subscriptions use a one-time Paystack payment of ₦25,000 for one year of access; they do not auto-renew. Free accounts retain basic discovery, search, profiles and public RMRDC information. An active subscription unlocks the existing premium technical, production, market, raw-material, IP, commercialisation and investor-engagement features. Payment is verified server-side before an entitlement is activated. Apply `supabase/migrations/20261227181000_investor_paystack_subscription.sql`, then deploy `investor-subscription` and publish the updated portal assets. The function uses the existing `PAYSTACK_SECRET_KEY` secret; do not expose it in frontend code.
 
 ### Recommended deployment order
 
@@ -385,3 +427,24 @@ For real payment processing, connect the subscription activation workflow to the
 ### Governance note
 
 The migration makes RMRDC staff the approval boundary for investor-facing opportunities. Researchers can create/update their own opportunity records, but public discovery is restricted to `visibility='approved'`. Detailed commercial information should still be reviewed for confidentiality, IP and disclosure suitability before approval.
+
+## Hybrid technology recommendations
+
+The hybrid recommender extends the existing `technologies` and `technology_opportunities` records. Apply `supabase/migrations/20261227100000_hybrid_recommender.sql` before deploying the `on-technology-approved` Edge Function. The function requires the existing `GEMINI_API_KEY` secret; `GEMINI_EMBEDDING_MODEL` is optional and defaults to `gemini-embedding-001`.
+
+RMRDC admins and editors trigger embedding and recommendation distribution when they approve an opportunity. If processing fails after approval, use **Refresh recommendations** in the approval list to retry. The four portals read role-specific recommendations and in-app notifications from Supabase. Email recommendations are sent only for `notifications_feed` rows with email status `pending`, which the database creates from each user's email-alert preference. The approval Edge Function invokes the service-role-only `send-email-alert` Edge Function; messages include the patent number, title, sector, CapEx, relevance, and a direct technology link. WhatsApp preferences continue through the existing server-side provider.
+
+The recommender uses `user_preferences`, behavior events and private `technology_embeddings`; vector records are not exposed to browser clients. Email and WhatsApp delivery are enabled through the existing server-side providers:
+
+```powershell
+supabase secrets set NETLIFY_EMAIL_ENDPOINT="https://rmrdc-cas.com.ng/.netlify/functions/send-email"
+supabase secrets set EMAIL_FUNCTION_TOKEN="<same-long-random-token>"
+supabase secrets set WHATSAPP_TOKEN="<approved-Meta-access-token>"
+supabase secrets set WHATSAPP_PHONE_NUMBER_ID="<WhatsApp-phone-number-id>"
+supabase secrets set WHATSAPP_TEMPLATE_NAME="technology_recommendation_alert"
+supabase secrets set SITE_URL="https://rmrdc-cas.com.ng"
+supabase secrets set RESEND_API_KEY="re_your_key_here"
+supabase secrets set RESEND_FROM_EMAIL="RMRDC Intelligence Platform <noreply@rmrdc-cas.com.ng>"
+```
+
+Verify `rmrdc-cas.com.ng` as a sending domain in Resend before using that sender address. Create and approve the Meta template `technology_recommendation_alert` with four body parameters: recipient name, technology title, match reason, and details URL. The approval Edge Function also requires `GEMINI_API_KEY`. Apply the recommender migration first, then deploy `on-technology-approved` and `send-email-alert` (both are included in the production deployment workflow). Neither secrets nor database migrations are applied to the hosted project by this code change.

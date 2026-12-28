@@ -11,6 +11,31 @@
       <a href="ai-librarian.html" class="active">AI Librarian</a>
     </nav></div></header>
 <main class="container cas-page-layout"><section class="cas-page-hero"><p class="section-tag">AI-assisted discovery</p><h2>Chat with AI Librarian about RMRDC research</h2><p>AI Librarian helps you find publications, understand research findings, identify related outputs and discover useful next steps, with links to source records.</p></section>
-<section class="ai-chat-shell card"><div id="chatMessages" class="chat-messages"><div class="chat-bubble assistant"><strong>AI Librarian</strong><p>Hello, I’m AI Librarian. Ask about a technology, raw material, research area, publication or sector. I’ll answer from available RMRDC sources, suggest useful next steps, and link you to the records behind my answer.</p></div></div><form id="aiChatForm" class="chat-form"><div class="ai-chat-controls"><button id="aiAttachPdfBtn" class="ai-attach-btn" type="button" aria-controls="aiPdfInput">Attach PDF</button><input id="aiPdfInput" class="ai-pdf-file-input" type="file" accept="application/pdf" hidden/><input id="aiChatInput" type="text" placeholder="Ask AI Librarian about cassava processing, technologies, publications or industrial applications..." required/><button class="btn btn-primary" type="submit">Ask AI Librarian</button></div><details class="ai-chat-filters"><summary>Filter RMRDC sources (optional)</summary><div class="ai-chat-filter-fields"><label for="aiOutputTypeFilter">Output type<input id="aiOutputTypeFilter" type="text" maxlength="120" placeholder="e.g. Research report"/></label><label for="aiYearFilter">Year<input id="aiYearFilter" type="number" min="1900" max="2100" placeholder="e.g. 2024"/></label></div></details><div id="aiPdfStatus" class="ai-pdf-status" role="status" aria-live="polite"></div><p class="ai-pdf-expiry">Uploaded PDFs are automatically deleted after 48 hours.</p></form><p class="muted">No account or sign-in required. Answers use available RMRDC publication records when the AI service is configured.</p></section></main>
-<script src="js/config.js"></script><script src="js/supabase-client.js"></script><script src="js/ai-librarian.js?v=7"></script><script src="js/site-menu.js"></script>  <script src="js/scroll-reveal.js"></script>
+<section class="ai-chat-shell card" aria-label="AI Librarian chat">
+  <aside class="ai-chat-sidebar">
+    <div class="ai-chat-sidebar-heading"><div><span class="ai-chat-overline">YOUR LIBRARY</span><h3>Conversations</h3></div><button id="aiNewChatBtn" type="button" class="ai-new-chat-btn" aria-label="Start a new chat" title="Start a new chat">+</button></div>
+    <p class="ai-chat-history-note">Recent chats are saved in this browser.</p>
+    <nav id="aiChatHistory" class="ai-chat-history" aria-label="Recent conversations"></nav>
+    <p id="aiChatHistoryStatus" class="ai-chat-history-status" role="status" aria-live="polite"></p>
+  </aside>
+  <div class="ai-chat-main">
+    <header class="ai-chat-heading"><div><span class="ai-chat-overline">RMRDC RESEARCH ASSISTANT</span><h3>Ask the AI Librarian</h3><p>Answers cite source records and can point you to related publications.</p></div><span class="ai-chat-private-badge">Saved on this device</span></header>
+    <div id="chatMessages" class="chat-messages" aria-live="polite" aria-label="Conversation">
+      <div class="chat-bubble assistant"><strong>AI Librarian</strong><p>Hello, I’m AI Librarian. Ask about a technology, raw material, research area, publication or sector. I’ll answer from available RMRDC sources, suggest useful next steps, and link you to the records behind my answer.</p></div>
+    </div>
+    <form id="aiChatForm" class="chat-form">
+      <div class="ai-chat-controls">
+        <button id="aiAttachPdfBtn" class="ai-attach-btn" type="button" aria-controls="aiPdfInput">Attach PDF</button>
+        <input id="aiPdfInput" class="ai-pdf-file-input" type="file" accept=".pdf,application/pdf" hidden/>
+        <textarea id="aiChatInput" rows="3" maxlength="2000" placeholder="Ask about cassava processing, a publication, technology or industrial application..." required aria-label="Your question"></textarea>
+        <button class="btn btn-primary" type="submit">Ask AI Librarian</button>
+      </div>
+      <details class="ai-chat-filters"><summary>Filter RMRDC sources (optional)</summary><div class="ai-chat-filter-fields"><label for="aiOutputTypeFilter">Output type<input id="aiOutputTypeFilter" type="text" maxlength="120" placeholder="e.g. Research report"/></label><label for="aiYearFilter">Year<input id="aiYearFilter" type="number" min="1900" max="2100" placeholder="e.g. 2024"/></label></div></details>
+      <div id="aiPdfStatus" class="ai-pdf-status" role="status" aria-live="polite"></div>
+      <p class="ai-pdf-expiry">Uploaded PDFs are automatically deleted after 48 hours.</p>
+    </form>
+    <p class="ai-chat-disclaimer">No account or sign-in required. Answers use available RMRDC publication records when the AI service is configured.</p>
+  </div>
+</section></main>
+<script src="js/config.js"></script><script src="js/supabase-client.js"></script><script src="js/ai-librarian.js?v=9"></script><script src="js/site-menu.js"></script>  <script src="js/scroll-reveal.js"></script>
 </body></html>

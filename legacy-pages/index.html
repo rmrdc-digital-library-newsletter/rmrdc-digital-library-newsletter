@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>RMRDC Research-to-Industry Intelligence Platform</title>
+  <title>Current Awareness Service | RMRDC</title>
   <meta name="description" content="RMRDC platform connecting research outputs, raw-material intelligence, industrial needs and investment opportunities."/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css"/>
   <link rel="stylesheet" href="css/intelligence.css"/>
+  <link rel="stylesheet" href="css/pilot-plants.css"/>
   <link rel="stylesheet" href="portal.css?v=30"/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <meta name="theme-color" content="#0f5a2d"/>
@@ -25,16 +26,26 @@
       <img class="brand-logo" src="assets/rmrdc-logo.png" alt="RMRDC logo"/>
       <div>
         <p class="eyebrow">Raw Materials Research and Development Council • Nigeria</p>
-        <h1>Research-to-Industry Intelligence Platform</h1>
+        <h1>Current Awareness Service</h1>
+        <p class="brand-subtitle">Research-to-Industry Intelligence Platform</p>
       </div>
     </div>
-          <nav class="top-nav" aria-label="Primary navigation">
-        <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-haspopup="true"><span aria-hidden="true">☰</span></button>
-      <a href="index.html" class="active">Intelligence Hub</a>
-      <a href="#portals">Portals</a>
-      <a href="#portals">Sign In</a>
-      <a href="ai-librarian.html">AI Librarian</a>
-      </nav>
+    <nav class="top-nav" aria-label="Primary navigation">
+      <button class="site-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-haspopup="true"><span aria-hidden="true">☰</span></button>
+      <a href="index.html" class="active">Home</a>
+      <div class="portal-nav-dropdown">
+        <button id="portalNavToggle" type="button" aria-expanded="false" aria-controls="portalNavMenu">Portals <span aria-hidden="true">⌄</span></button>
+        <div class="portal-nav-menu" id="portalNavMenu">
+          <a href="login.html?role=library_user">User Dashboard</a>
+          <a href="login.html?role=researcher">Researcher Portal</a>
+          <a href="login.html?role=investor">Investor Portal</a>
+          <a href="login.html?role=fabricator">Fabricator Portal</a>
+          <a href="raw-materials/index.html">Raw Material Profiles</a>
+          <a href="ai-librarian.html">AI Librarian</a>
+        </div>
+      </div>
+      <a href="index.html#portals">Sign In</a>
+    </nav>
   </div>
 </header>
 
@@ -45,11 +56,11 @@
   <div class="ri-hero-vignette"></div>
   <div class="container ri-hero-content ri-hero-content--single">
     <div class="ri-hero-copy ri-hero-dynamic-copy">
-      <span class="hero-tag" data-hero-kicker>RMRDC RESEARCH-TO-INDUSTRY INTELLIGENCE</span>
-      <h2 data-hero-title>Turning research into <span>industrial opportunity.</span></h2>
-      <p data-hero-text>Explore RMRDC research, raw materials and technologies for industry.</p>
+      <span class="hero-tag" data-hero-kicker>USER DASHBOARD</span>
+      <h2 data-hero-title>Manage your <span>RMRDC reading.</span></h2>
+      <p data-hero-text>Save publications, revisit reading history and receive research alerts.</p>
       <div class="hero-buttons">
-        <a class="btn btn-primary" href="#portals">Choose a workspace</a>
+        <a class="btn btn-primary" href="login.html?role=library_user" data-hero-portal-link>Sign in to User Dashboard</a>
         <a class="btn btn-outline-light" href="#featured-knowledge">Browse research</a>
       </div>
       <div class="ri-hero-dots" aria-label="Hero slides"></div>
@@ -57,25 +68,10 @@
   </div>
 </section>
 
-<section class="deal-pipeline-section" aria-label="RMRDC commercialization pipeline">
-  <div class="container">
-    <div class="deal-pipeline-strip">
-      <div class="pipeline-intro"><span>Research to industry</span><strong>RMRDC</strong></div>
-      <div class="pipeline-stage"><strong>Discover</strong></div>
-      <div class="pipeline-stage"><strong>Assess</strong></div>
-      <div class="pipeline-stage"><strong>Fabricate</strong></div>
-      <div class="pipeline-stage"><strong>Scale</strong></div>
-    </div>
-  </div>
-</section>
-
-<section class="popular-covers-section" id="featured-knowledge">
-  <div class="container">
-    <div class="popular-head">
-      <div><p class="section-tag">RMRDC Knowledge Base</p><h2>Featured Research &amp; Knowledge</h2></div>
-      <div class="knowledge-featured-cta"><a class="btn btn-secondary" href="#full-knowledge-base">Explore the full RMRDC Knowledge Base →</a></div>
-    </div>
-    <div class="popular-cover-marquee"><div class="popular-cover-viewport"><div id="popularCoverTrack" class="popular-cover-track"><div class="popular-loading">Loading research outputs...</div></div></div></div>
+<section class="homepage-clock-strip" aria-label="Current date and time in Nigeria" data-home-clock-strip hidden>
+  <div class="homepage-clock-track">
+    <time class="homepage-clock-item" data-home-clock></time>
+    <time class="homepage-clock-item" data-home-clock aria-hidden="true"></time>
   </div>
 </section>
 
@@ -86,14 +82,129 @@
     <div class="section-entry-actions"><a class="service-explore" href="#portals">Sign in <span>→</span></a></div>
   </div>
   <div class="service-stage-grid">
-    <a class="service-float-card c1" href="login.html?role=library_user" aria-label="Sign in to the User Dashboard portal"><div class="service-top"><span class="service-no">01</span><span class="service-icon">▦</span></div><h2>User Dashboard</h2><span class="service-action">Open dashboard <b>↗</b></span></a>
-    <a class="service-float-card c2" href="login.html?role=researcher" aria-label="Sign in to the Researcher portal"><div class="service-top"><span class="service-no">02</span><span class="service-icon">⌕</span></div><h2>Researcher Portal</h2><span class="service-action">Open researcher portal <b>↗</b></span></a>
-    <a class="service-float-card c3" href="login.html?role=investor" aria-label="Sign in to the Investor portal"><div class="service-top"><span class="service-no">03</span><span class="service-icon">₦</span></div><h2>Investor Portal</h2><span class="service-action">Open investor portal <b>↗</b></span></a>
-    <a class="service-float-card c4" href="login.html?role=fabricator" aria-label="Sign in to the Fabricator portal"><div class="service-top"><span class="service-no">04</span><span class="service-icon">⚙</span></div><h2>Fabricator Portal</h2><span class="service-action">Open fabricator portal <b>↗</b></span></a>
-    <a class="service-float-card c5" href="login.html?role=library_user" aria-label="Sign in to the Raw Material Profiles portal"><div class="service-top"><span class="service-no">05</span><span class="service-icon">⌖</span></div><h2>Raw Material Profiles</h2><span class="service-action">Browse raw materials <b>↗</b></span></a>
-    <a class="service-float-card c6" href="ai-librarian.html" aria-label="Open the AI Librarian"><div class="service-top"><span class="service-no">06</span><span class="service-icon">✦</span></div><h2>AI Librarian</h2><span class="service-action">Ask AI Librarian <b>↗</b></span></a>
+    <a class="service-float-card c1" href="login.html?role=library_user" aria-label="Sign in to the User Dashboard portal"><div class="service-top"><span class="service-no">01</span><span class="service-icon"><svg data-portal-icon="layout-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg></span></div><h2>User Dashboard</h2><span class="service-action">Open dashboard <b>↗</b></span></a>
+    <a class="service-float-card c2" href="login.html?role=researcher" aria-label="Sign in to the Researcher portal"><div class="service-top"><span class="service-no">02</span><span class="service-icon"><svg data-portal-icon="flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6.2L4.7 19a1.3 1.3 0 0 0 1.1 2h12.4a1.3 1.3 0 0 0 1.1-2L14 9.2V3M8 14h8"/></svg></span></div><h2>Researcher Portal</h2><span class="service-action">Open researcher portal <b>↗</b></span></a>
+    <a class="service-float-card c3" href="login.html?role=investor" aria-label="Sign in to the Investor portal"><div class="service-top"><span class="service-no">03</span><span class="service-icon"><svg data-portal-icon="trending-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 4 4 6-7"/><path d="M17 7h4v4"/></svg></span></div><h2>Investor Portal</h2><span class="service-action">Open investor portal <b>↗</b></span></a>
+    <a class="service-float-card c4" href="login.html?role=fabricator" aria-label="Sign in to the Fabricator portal"><div class="service-top"><span class="service-no">04</span><span class="service-icon"><svg data-portal-icon="wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3z"/></svg></span></div><h2>Fabricator Portal</h2><span class="service-action">Open fabricator portal <b>↗</b></span></a>
+    <a class="service-float-card c5" href="raw-materials/index.html" aria-label="Browse Raw Material Profiles"><div class="service-top"><span class="service-no">05</span><span class="service-icon"><svg data-portal-icon="layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span></div><h2>Raw Material Profiles</h2><span class="service-action">Browse raw materials <b>↗</b></span></a>
+    <a class="service-float-card c6" href="ai-librarian.html" aria-label="Open the AI Librarian"><div class="service-top"><span class="service-no">06</span><span class="service-icon"><svg data-portal-icon="sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg></span></div><h2>AI Librarian</h2><span class="service-action">Ask AI Librarian <b>↗</b></span></a>
   </div>
   <div class="service-stage-foot"><span><b>ONE ACCOUNT</b> → <b>YOUR WORKSPACES</b></span><a href="#portals">Sign in →</a></div>
+</section>
+
+<section class="pilot-updates-section" id="rd-pilot-updates" aria-labelledby="pilotUpdatesTitle">
+  <div class="container">
+    <div class="pilot-section-heading">
+      <div><p class="section-tag">R&amp;D Updates</p><h2 id="pilotUpdatesTitle">Latest R&amp;D Breakthroughs &amp; Pilot Updates</h2></div>
+      <div class="pilot-carousel-controls">
+        <button type="button" data-update-prev aria-label="Previous update">←</button>
+        <span data-update-position aria-live="polite">1 / 6</span>
+        <button type="button" data-update-next aria-label="Next update">→</button>
+      </div>
+    </div>
+    <div class="pilot-update-layout">
+      <div id="pilotUpdateMain" class="pilot-update-main" aria-live="polite"></div>
+      <aside class="pilot-update-up-next" aria-label="Up next">
+        <h3>Up Next</h3>
+        <div id="pilotUpdateNext" class="pilot-update-next-list"></div>
+      </aside>
+    </div>
+    <div id="pilotUpdateDots" class="pilot-update-dots" role="group" aria-label="Choose an R&amp;D update"></div>
+    <p id="pilotFeatureStatus" class="pilot-feature-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="pilot-directory-section" id="pilot-directory" aria-labelledby="pilotDirectoryTitle">
+  <div class="container">
+    <div class="pilot-section-heading pilot-directory-heading">
+      <div><p class="section-tag">RMRDC Commercialization</p><h2 id="pilotDirectoryTitle">Commercial Pilot Plants &amp; Investment Opportunities</h2></div>
+      <button class="btn btn-secondary" type="button" data-open-alerts>Sign In for Alerts</button>
+    </div>
+    <div class="pilot-filter-panel" role="search" aria-label="Filter pilot opportunities">
+      <label class="pilot-search-field" for="pilotSearch">Search pilot plants<input id="pilotSearch" type="search" placeholder="Search title, patent, state or feedstock"/></label>
+      <label for="pilotSectorFilter">Sector<select id="pilotSectorFilter"><option value="">All sectors</option></select></label>
+      <label for="pilotCapexFilter">CapEx range<select id="pilotCapexFilter"><option value="">Any CapEx</option><option value="under-100">Up to ₦100M</option><option value="100-150">₦100M–₦150M</option><option value="over-150">Over ₦150M</option></select></label>
+      <label for="pilotStateFilter">Feedstock state<select id="pilotStateFilter"><option value="">All states</option></select></label>
+      <label for="pilotStructureFilter">Deal structure<select id="pilotStructureFilter"><option value="">All structures</option></select></label>
+      <button class="pilot-clear-filters" type="button" id="clearPilotFilters">Clear filters</button>
+    </div>
+    <p class="pilot-results-count" id="pilotResultsCount" aria-live="polite"></p>
+    <div class="pilot-deal-grid" id="pilotDealGrid"></div>
+    <p class="pilot-empty-state" id="pilotNoResults" hidden>No pilot opportunities match these filters.</p>
+    <div class="pilot-catalog-toggle-row">
+      <button class="btn btn-primary" type="button" id="togglePatentCatalog" aria-expanded="false" aria-controls="patentCatalogContent">Explore More (40+ RMRDC Patents)</button>
+    </div>
+    <section class="pilot-patent-catalog" id="patentCatalogContent" aria-label="RMRDC patent catalog" hidden>
+      <div class="pilot-section-heading">
+        <div><p class="section-tag">Technology Portfolio</p><h3>RMRDC Patent Catalog</h3></div>
+        <p id="patentResultsCount" class="pilot-results-count" aria-live="polite"></p>
+      </div>
+      <div class="pilot-patent-filters">
+        <label for="patentSearch">Search patents<input id="patentSearch" type="search" placeholder="Patent number, title or relevance"/></label>
+        <label for="patentSectorFilter">Sector<select id="patentSectorFilter"><option value="">All sectors</option></select></label>
+      </div>
+      <div class="pilot-patent-grid" id="patentCatalogGrid"></div>
+      <p class="pilot-empty-state" id="patentNoResults" hidden>No patents match these filters.</p>
+    </section>
+  </div>
+</section>
+
+<div class="pilot-drawer-backdrop" id="pilotDrawerBackdrop" hidden>
+  <aside class="pilot-data-room" id="pilotDataRoom" role="dialog" aria-modal="true" aria-labelledby="pilotDrawerTitle" tabindex="-1">
+    <div class="pilot-dialog-heading">
+      <div><p class="section-tag">Investor Data Room</p><h2 id="pilotDrawerTitle"></h2></div>
+      <button type="button" class="pilot-dialog-close" data-close-drawer aria-label="Close data room">×</button>
+    </div>
+    <div id="pilotDrawerDetails" class="pilot-drawer-details"></div>
+    <h3>Project files</h3>
+    <ul class="pilot-locked-files">
+      <li><span aria-hidden="true">▣</span> Lab Assays <b>Locked</b></li>
+      <li><span aria-hidden="true">▣</span> 5-Year Financial Model <b>Locked</b></li>
+      <li><span aria-hidden="true">▣</span> Equipment Quotes <b>Locked</b></li>
+      <li><span aria-hidden="true">▣</span> Buyer LOIs <b>Locked</b></li>
+    </ul>
+    <button type="button" class="btn btn-primary pilot-unlock-button" data-open-alerts>Unlock Data Room</button>
+  </aside>
+</div>
+
+<div class="pilot-modal-backdrop" id="pilotAlertsBackdrop" hidden>
+  <section class="pilot-alerts-modal" role="dialog" aria-modal="true" aria-labelledby="pilotAlertsTitle" tabindex="-1">
+    <div class="pilot-dialog-heading">
+      <div><p class="section-tag">One Account → Your Workspaces</p><h2 id="pilotAlertsTitle">Investor Alerts</h2></div>
+      <button type="button" class="pilot-dialog-close" data-close-alerts aria-label="Close alerts">×</button>
+    </div>
+    <p class="pilot-modal-copy">Choose sectors and delivery channels. Save your preferences here, then continue to your RMRDC account.</p>
+    <fieldset class="pilot-alert-sector-fieldset">
+      <legend>Preferred sectors</legend>
+      <div id="pilotAlertSectors" class="pilot-alert-sector-options"></div>
+    </fieldset>
+    <fieldset class="pilot-alert-channel-fieldset">
+      <legend>Alert preferences</legend>
+      <label><input type="checkbox" id="pilotEmailAlerts"/> Email alerts</label>
+      <label><input type="checkbox" id="pilotWhatsAppAlerts"/> WhatsApp alerts</label>
+    </fieldset>
+    <p id="pilotAlertsStatus" class="pilot-alert-status" role="status" aria-live="polite"></p>
+    <div class="pilot-alert-actions">
+      <button type="button" class="btn btn-secondary" id="savePilotPreferences">Save preferences</button>
+      <a class="btn btn-primary" id="pilotAccountLink" href="subscribe.html?role=investor">Continue to investor account</a>
+    </div>
+  </section>
+</div>
+
+<section class="popular-covers-section" id="featured-knowledge">
+  <div class="container">
+    <div class="popular-head">
+      <div><p class="section-tag">RMRDC Knowledge Base</p><h2>Featured Research &amp; Knowledge</h2></div>
+      <div class="knowledge-base-actions">
+        <div class="knowledge-base-kpi" aria-label="Publication count in the RMRDC Knowledge Base">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2"/></svg>
+          <div><strong id="knowledgeBasePublicationCount" aria-live="polite">—</strong><span>Publications in Knowledge Base</span></div>
+        </div>
+        <a class="btn btn-secondary" href="#full-knowledge-base">Explore the full RMRDC Knowledge Base →</a>
+      </div>
+    </div>
+    <div class="popular-cover-marquee"><div class="popular-cover-viewport"><div id="popularCoverTrack" class="popular-cover-track"><div class="popular-loading">Loading research outputs...</div></div></div></div>
+  </div>
 </section>
 
 <section class="popular-covers-section full-knowledge-base" id="full-knowledge-base">
@@ -132,8 +243,39 @@
   <article class="publication-card card lift"><a class="cover-link" href="#"><div class="cover-wrap"><img class="cover-image" src="assets/placeholder-cover.svg" alt="Research output cover" loading="lazy" decoding="async"/><div class="cover-overlay"><span>Open intelligence record</span></div></div><div class="card-body"><span class="pill type-pill"></span><h3 class="pub-title"></h3><p class="pub-meta"></p></div></a></article>
 </template>
 
-<footer class="site-footer">
-  <div class="container footer-row"><p>© <span id="yearNow"></span> RMRDC Research-to-Industry Intelligence Platform</p><p>Research • Raw Materials • Industry • Investment</p><button id="installAppBtn" class="btn btn-secondary hidden" type="button">Install App</button></div>
+<footer class="site-footer landing-site-footer">
+  <div class="container">
+    <div class="landing-footer-grid">
+      <section>
+        <h2>About RMRDC</h2>
+        <p>Supporting the development and productive use of Nigeria’s industrial raw materials.</p>
+      </section>
+      <nav aria-label="Quick links">
+        <h2>Quick Links</h2>
+        <ul>
+          <li><a href="#featured-knowledge">Research &amp; Publications</a></li>
+          <li><a href="#portals">Workspaces</a></li>
+          <li><a href="ai-librarian.html">AI Librarian</a></li>
+        </ul>
+      </nav>
+      <section class="landing-footer-contact">
+        <h2>Contact</h2>
+        <address>
+          <a href="mailto:info@rmrdc.gov.ng">info@rmrdc.gov.ng</a>
+          <a href="tel:+2348039999130">+234 803 999 9130</a>
+          <p>17 Aguiyi Ironsi Street, Maitama, Abuja</p>
+        </address>
+      </section>
+    </div>
+    <div class="footer-row landing-footer-bottom">
+      <p>© <span id="yearNow"></span> RMRDC. All rights reserved.</p>
+      <nav class="landing-footer-legal" aria-label="Legal">
+        <a href="https://rmrdc.gov.ng/privacy-policy">Privacy Policy</a>
+        <a href="https://rmrdc.gov.ng/terms-of-use">Terms of Use</a>
+      </nav>
+      <button id="installAppBtn" class="btn btn-secondary hidden" type="button">Install App</button>
+    </div>
+  </div>
 </footer>
 
 <script src="js/config.js"></script>
@@ -141,12 +283,13 @@
 <script src="js/live-metrics.js"></script>
 <script src="js/app.js"></script>
 <script src="js/site-menu.js"></script>
+<script src="js/portal-dropdown.js"></script>
 <script src="js/user-enquiry.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/shelf-demarcation.js"></script>
 <script src="js/kpis.js"></script>
 <script src="js/popular-covers.js"></script>
 <script src="js/intelligence-demo.js"></script>
-<script src="js/subscription-ui.js"></script><script src="js/research-to-industry.js"></script><script src="js/landing-hero.js"></script>  <script src="js/scroll-reveal.js"></script>
+<script src="js/subscription-ui.js"></script><script src="js/research-to-industry.js"></script><script src="js/landing-hero.js"></script>  <script src="js/scroll-reveal.js"></script><script src="js/pilot-plants.js"></script>
 </body>
 </html>

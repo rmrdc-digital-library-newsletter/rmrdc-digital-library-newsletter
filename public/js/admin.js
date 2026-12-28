@@ -32,6 +32,13 @@ const statsSection = document.getElementById('statsSection');
 const registerUploadGrid = document.getElementById('registerUploadGrid');
 const registerUserForm = document.getElementById('registerUserForm');
 const registerMessage = document.getElementById('registerMessage');
+const adminAccessSection = document.getElementById('adminAccessSection');
+const adminAccessMessage = document.getElementById('adminAccessMessage');
+const adminInviteForm = document.getElementById('adminInviteForm');
+const adminAccountsTable = document.getElementById('adminAccountsTable');
+const adminAccountsSearch = document.getElementById('adminAccountsSearch');
+const adminInviteSubmit = document.getElementById('adminInviteSubmit');
+const refreshAdminAccountsBtn = document.getElementById('refreshAdminAccountsBtn');
 const regResearchAreas = document.getElementById('regResearchAreas');
 const regTagPreview = document.getElementById('regTagPreview');
 const refreshPublicationsBtn = document.getElementById('refreshPublicationsBtn');
@@ -40,10 +47,10 @@ const sidebarUserName = document.getElementById('sidebarUserName');
 const sidebarRole = document.getElementById('sidebarRole');
 const emailNotificationsSection = document.getElementById('emailNotifications');
 const analyticsSection = document.getElementById('analytics');
-const settingsSection = document.getElementById('settings');
 const activityLogsSection = document.getElementById('activityLogs');
 const rawMaterialsSection = document.getElementById('rawMaterials');
 const researchIntelligenceSection = document.getElementById('researchIntelligence');
+const bulletinsSection = document.getElementById('bulletinsSection');
 const technologyUploadSection = document.getElementById('technologyUpload');
 const adminTechnologyForm = document.getElementById('adminTechnologyForm');
 const adminTechnologyMessage = document.getElementById('adminTechnologyMessage');
@@ -75,6 +82,8 @@ const registerPanel = document.getElementById('register');
 const subscribersPanel = document.getElementById('subscribers');
 let currentAdminSection = 'dashboard';
 let adminCanAccess = false;
+let adminCanManageAdmins = false;
+let managedAdminAccounts = [];
 let liveMetricsChannel = null;
 let showAllSubscribers = false;
 let campaignSubscribers = [];
@@ -154,12 +163,13 @@ function setActiveSidebar(sectionName) {
 }
 
 function showAdminSection(sectionName = 'dashboard') {
+  if (sectionName === 'adminAccess' && !adminCanManageAdmins) sectionName = 'dashboard';
   currentAdminSection = sectionName;
   setActiveSidebar(sectionName);
 
   if (!adminCanAccess) {
     setAdminBlockVisible(authPanel, true);
-    [statsSection, registerUploadGrid, uploadSection, researchIntelligenceSection, technologyUploadSection, recordsSection, emailNotificationsSection, analyticsSection, settingsSection, activityLogsSection, rawMaterialsSection].forEach(el => setAdminBlockVisible(el, false));
+    [statsSection, registerUploadGrid, uploadSection, researchIntelligenceSection, technologyUploadSection, recordsSection, emailNotificationsSection, analyticsSection, activityLogsSection, rawMaterialsSection, bulletinsSection, adminAccessSection].forEach(el => setAdminBlockVisible(el, false));
     return;
   }
 
@@ -170,11 +180,12 @@ function showAdminSection(sectionName = 'dashboard') {
   setAdminBlockVisible(recordsSection, sectionName === 'publications');
   setAdminBlockVisible(emailNotificationsSection, sectionName === 'emailNotifications');
   setAdminBlockVisible(analyticsSection, sectionName === 'analytics');
-  setAdminBlockVisible(settingsSection, sectionName === 'settings');
   setAdminBlockVisible(activityLogsSection, sectionName === 'activityLogs');
   setAdminBlockVisible(rawMaterialsSection, sectionName === 'rawMaterials');
   setAdminBlockVisible(researchIntelligenceSection, sectionName === 'researchIntelligence');
   setAdminBlockVisible(technologyUploadSection, sectionName === 'technologyUpload');
+  setAdminBlockVisible(bulletinsSection, sectionName === 'bulletins');
+  setAdminBlockVisible(adminAccessSection, adminCanManageAdmins && sectionName === 'adminAccess');
 
   if (registerPanel && subscribersPanel) {
     registerPanel.classList.toggle('admin-section-hidden', sectionName !== 'register');
@@ -184,9 +195,62 @@ function showAdminSection(sectionName = 'dashboard') {
 
 function toggleAuthorizedUI(canUpload) {
   adminCanAccess = Boolean(canUpload);
+  document.querySelectorAll('.super-admin-only').forEach(el => el.classList.toggle('hidden', !adminCanManageAdmins));
   publicationForm?.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = !canUpload; });
   registerUserForm?.querySelectorAll('input, button, select, textarea').forEach(el => { el.disabled = !canUpload; });
+  adminInviteForm?.querySelectorAll('input, button').forEach(el => { el.disabled = !adminCanManageAdmins; });
+  if (refreshAdminAccountsBtn) refreshAdminAccountsBtn.disabled = !adminCanManageAdmins;
   showAdminSection(canUpload ? currentAdminSection : 'dashboard');
+}
+
+async function invokeAdminManagement(body) {
+  const { data, error } = await window.db.functions.invoke('manage-admin-users', { body });
+  if (error) {
+    let message = error.message || 'Admin account management failed.';
+    try {
+      const response = await error.context?.json();
+      if (response?.error) message = response.error;
+    } catch {}
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function renderAdminAccounts() {
+  if (!adminAccountsTable) return;
+  const search = String(adminAccountsSearch?.value || '').trim().toLowerCase();
+  const matches = managedAdminAccounts.filter(account =>
+    `${account.full_name} ${account.email} ${account.role}`.toLowerCase().includes(search)
+  );
+  adminAccountsTable.innerHTML = matches.map(account => {
+    const action = account.is_super_admin
+      ? '<span class="muted">Protected Super Admin</span>'
+      : `<button class="btn ${account.role === 'admin' ? 'btn-secondary' : 'btn-primary'}" type="button" data-managed-admin-user="${escapeHtml(account.id)}" data-admin-enabled="${account.role === 'admin' ? 'false' : 'true'}">${account.role === 'admin' ? 'Remove Admin' : 'Make Admin'}</button>`;
+    return `<tr>
+      <td>${escapeHtml(account.full_name || '—')}</td>
+      <td>${escapeHtml(account.email || '—')}</td>
+      <td>${account.invited ? 'Invitation pending' : 'Registered'}</td>
+      <td>${escapeHtml(account.role)}</td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5">No accounts match this search.</td></tr>';
+}
+
+async function loadAdminAccounts(showLoading = true) {
+  if (!adminCanManageAdmins) return;
+  if (showLoading) setNotice(adminAccessMessage, 'Loading accounts...');
+  const result = await invokeAdminManagement({ action: 'list' });
+  if (!result?.is_super_admin) {
+    adminCanManageAdmins = false;
+    managedAdminAccounts = [];
+    renderAdminAccounts();
+    toggleAuthorizedUI(adminCanAccess);
+    throw new Error('Super Admin access could not be verified. Sign in again or contact your system owner.');
+  }
+  managedAdminAccounts = Array.isArray(result.users) ? result.users : [];
+  renderAdminAccounts();
+  adminAccessMessage?.classList.add('hidden');
 }
 
 async function refreshAuthUI() {
@@ -200,6 +264,8 @@ async function refreshAuthUI() {
   if (!session?.user) {
     authStatus.textContent = 'Not signed in.';
     authForm.classList.remove('hidden');
+    adminCanManageAdmins = false;
+    managedAdminAccounts = [];
     toggleAuthorizedUI(false);
     return;
   }
@@ -207,10 +273,21 @@ async function refreshAuthUI() {
   const profile = await getProfileRole(session.user.id);
   const role = profile?.role || 'viewer';
   const canUpload = ['admin', 'editor'].includes(role);
+  adminCanManageAdmins = false;
+  managedAdminAccounts = [];
+  if (role === 'admin') {
+    try {
+      const access = await invokeAdminManagement({ action: 'list' });
+      adminCanManageAdmins = access?.is_super_admin === true;
+      if (adminCanManageAdmins) managedAdminAccounts = Array.isArray(access.users) ? access.users : [];
+    } catch (error) {
+      console.warn('Could not verify Super Admin access:', error);
+    }
+  }
 
   authStatus.textContent = `Signed in as ${session.user.email} • Role: ${role}`;
   sidebarUserName.textContent = profile?.full_name || session.user.email || 'Welcome, Admin';
-  sidebarRole.textContent = role === 'admin' ? 'Administrator' : role;
+  sidebarRole.textContent = adminCanManageAdmins ? 'Super Administrator' : role === 'admin' ? 'Administrator' : role;
   authForm.classList.toggle('hidden', canUpload);
   currentAdminSection = currentAdminSection || 'dashboard';
   toggleAuthorizedUI(canUpload);
@@ -854,9 +931,19 @@ function setupSidebarNavigation() {
   showAdminSection(initialSectionFromHash);
         return;
       }
+      if (sectionName === 'adminAccess' && !adminCanManageAdmins) {
+        setNotice(authStatus, 'Super Admin access is required to manage administrators.', true);
+        return;
+      }
       showAdminSection(sectionName);
       window.location.hash = sectionName;
       if (sectionName === 'analytics') mirrorAnalyticsCards();
+      if (sectionName === 'adminAccess') {
+        loadAdminAccounts().catch(error => {
+          console.error('Could not load administrator accounts:', error);
+          setNotice(adminAccessMessage, error.message || 'Could not load accounts.', true);
+        });
+      }
     });
   });
 }
@@ -884,9 +971,71 @@ authForm?.addEventListener('submit', async (e) => {
 signOutBtn?.addEventListener('click', async () => {
   if (window.db) await window.db.auth.signOut();
   adminCanAccess = false;
+  adminCanManageAdmins = false;
+  managedAdminAccounts = [];
   currentAdminSection = 'dashboard';
   authForm?.classList.remove('hidden');
   await refreshAuthUI();
+});
+
+adminAccountsSearch?.addEventListener('input', renderAdminAccounts);
+refreshAdminAccountsBtn?.addEventListener('click', async () => {
+  try {
+    await loadAdminAccounts();
+  } catch (error) {
+    console.error('Could not refresh administrator accounts:', error);
+    setNotice(adminAccessMessage, error.message || 'Could not refresh accounts.', true);
+  }
+});
+
+adminAccountsTable?.addEventListener('click', async event => {
+  const button = event.target.closest('[data-managed-admin-user]');
+  if (!button || !adminCanManageAdmins || button.disabled) return;
+  const enable = button.dataset.adminEnabled === 'true';
+  const action = enable ? 'grant Admin access' : 'remove Admin access';
+  if (!window.confirm(`Are you sure you want to ${action} for this account?`)) return;
+
+  button.disabled = true;
+  try {
+    const result = await invokeAdminManagement({
+      action: 'set-admin',
+      user_id: button.dataset.managedAdminUser,
+      is_admin: enable
+    });
+    const account = managedAdminAccounts.find(item => item.id === button.dataset.managedAdminUser);
+    if (account) account.role = result.role;
+    renderAdminAccounts();
+    setNotice(adminAccessMessage, enable
+      ? 'Admin access granted.'
+      : `Admin access removed. Previous role restored (${result.role}).`);
+  } catch (error) {
+    console.error('Could not update administrator access:', error);
+    setNotice(adminAccessMessage, error.message || 'Could not update Admin access.', true);
+    button.disabled = false;
+  }
+});
+
+adminInviteForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!adminCanManageAdmins || adminInviteSubmit?.disabled) return;
+  adminInviteSubmit.disabled = true;
+  setNotice(adminAccessMessage, 'Sending administrator invitation...');
+  try {
+    const result = await invokeAdminManagement({
+      action: 'invite',
+      full_name: document.getElementById('adminInviteName').value.trim(),
+      email: document.getElementById('adminInviteEmail').value.trim().toLowerCase(),
+      redirect_to: new URL('/reset-password.html', window.location.origin).href
+    });
+    adminInviteForm.reset();
+    await loadAdminAccounts(false);
+    setNotice(adminAccessMessage, `Admin invitation sent to ${result.email}.`);
+  } catch (error) {
+    console.error('Could not invite administrator:', error);
+    setNotice(adminAccessMessage, error.message || 'Could not send the administrator invitation.', true);
+  } finally {
+    adminInviteSubmit.disabled = false;
+  }
 });
 
 regResearchAreas?.addEventListener('input', () => {
@@ -1008,12 +1157,47 @@ function setIsbnLookupNotice(text, isError = false) {
   if (!isbnLookupStatus) return;
   isbnLookupStatus.textContent = text;
   isbnLookupStatus.classList.remove('hidden');
+  isbnLookupStatus.classList.toggle('is-error', isError);
   isbnLookupStatus.style.background = isError ? '#fff1f1' : '#edf7f1';
   isbnLookupStatus.style.color = isError ? '#9b1c1c' : '#0d4d2e';
 }
 
 function normalizeIsbnInput(isbn = '') {
-  return String(isbn).replace(/[^0-9Xx]/g, '').toUpperCase();
+  return String(isbn).replace(/^\s*ISBN(?:-1[03])?\s*[:#]?\s*/i, '').replace(/[^0-9Xx]/g, '').toUpperCase();
+}
+
+function normalizeIssnInput(issn = '') {
+  return String(issn).replace(/^\s*ISSN\s*[:#]?\s*/i, '').replace(/[^0-9Xx]/g, '').toUpperCase();
+}
+
+function normalizeDoiInput(value = '') {
+  return String(value).trim()
+    .replace(/^doi\s*:\s*/i, '')
+    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+    .replace(/^urn:doi:/i, '')
+    .replace(/\s+/g, '')
+    .replace(/[.,;]+$/, '');
+}
+
+function detectMetadataIdentifier(value = '') {
+  const input = String(value).trim();
+  if (!input) throw new Error('Enter an ISBN, ISSN, or DOI to search.');
+  if (/doi\s*:|doi\.org|^10\.\d{4,9}\//i.test(input)) {
+    const doi = normalizeDoiInput(input);
+    if (!/^10\.\d{4,9}\/\S+$/i.test(doi)) throw new Error('The DOI format is invalid. Use a DOI such as 10.1234/example.');
+    return { type: 'doi', value: doi };
+  }
+  if (/issn/i.test(input) || /^\s*\d{4}[\s-]?\d{3}[\dXx]\s*$/.test(input)) {
+    const issn = normalizeIssnInput(input);
+    if (!/^\d{7}[\dX]$/.test(issn)) throw new Error('The ISSN format is invalid. Enter eight characters, for example 1234-567X.');
+    return { type: 'issn', value: `${issn.slice(0, 4)}-${issn.slice(4)}` };
+  }
+  const isbn = normalizeIsbnInput(input);
+  if (/isbn/i.test(input) || [10, 13].includes(isbn.length)) {
+    if (![10, 13].includes(isbn.length)) throw new Error('The ISBN format is invalid. Enter ISBN-10 or ISBN-13.');
+    return { type: 'isbn', value: isbn };
+  }
+  throw new Error('Could not identify this value. Enter an ISBN, ISSN, or DOI.');
 }
 
 function setLookupField(id, value, overwrite = false) {
@@ -1031,235 +1215,288 @@ function uniqueList(items = []) {
   return [...new Set(items.filter(Boolean).map(item => String(item).trim()).filter(Boolean))];
 }
 
-function mapLookupSubjects(subjects = []) {
-  const raw = subjects.join(' ').toLowerCase();
-  const output = [];
-  const map = [
-    ['food', 'food science'],
-    ['beverage', 'beverages'],
-    ['tobacco', 'tobacco sector'],
-    ['agriculture', 'agro raw materials'],
-    ['agro', 'agro raw materials'],
-    ['cassava', 'cassava'],
-    ['palm oil', 'palm oil'],
-    ['mineral', 'mineral raw materials'],
-    ['industry', 'industrial development'],
-    ['manufacturing', 'manufacturing'],
-    ['technology', 'technology'],
-    ['policy', 'policy brief'],
-    ['raw material', 'raw materials'],
-    ['survey', 'industrial survey'],
-    ['technical', 'technical report']
-  ];
-  map.forEach(([key, label]) => {
-    if (raw.includes(key) && !output.includes(label)) output.push(label);
-  });
-  return output.slice(0, 8).join(', ');
+function htmlToLookupText(value = '') {
+  const decoded = String(value)
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+  return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function scoreMetadata(record) {
-  if (!record) return 0;
-  let score = 0;
-  if (record.title) score += 5;
-  if (record.authors) score += 4;
-  if (record.year) score += 2;
-  if (record.publisher) score += 2;
-  if (record.description && record.description.length > 40) score += 4;
-  if (record.subjects?.length) score += 2;
-  if (record.cover_url) score += 2;
-  if (record.doi) score += 2;
-  return score;
+function reconstructOpenAlexAbstract(index) {
+  if (!index || typeof index !== 'object') return '';
+  const words = [];
+  for (const [word, positions] of Object.entries(index)) {
+    if (!Array.isArray(positions)) continue;
+    for (const position of positions) {
+      if (Number.isInteger(position) && position >= 0) words[position] = word;
+    }
+  }
+  return words.filter(Boolean).join(' ');
+}
+
+function normalizeAuthors(authors) {
+  if (!Array.isArray(authors)) return String(authors || '').trim();
+  return uniqueList(authors.map(author => {
+    if (typeof author === 'string') return author;
+    if (author.name) return author.name;
+    return [author.given, author.family].filter(Boolean).join(' ');
+  })).join('; ');
+}
+
+function makeMetadataRecord(source, item = {}) {
+  const title = Array.isArray(item.title) ? item.title[0] : item.title;
+  const dateParts = item.published?.['date-parts']?.[0] ||
+    item['published-print']?.['date-parts']?.[0] ||
+    item['published-online']?.['date-parts']?.[0] ||
+    item.issued?.['date-parts']?.[0];
+  const subjects = uniqueList(item.subject || item.fieldsOfStudy || item.categories || []);
+  const date = item.publicationDate || item.publishedDate || '';
+  const issnValues = item.ISSN || item.issn || item.host_venue?.issn || [];
+  return {
+    source,
+    title: title || '',
+    authors: normalizeAuthors(item.author || item.authors || item.authorships?.map(row => row.author) || []),
+    year: dateParts?.[0] || item.publication_year || extractLookupYear(date) || item.year || '',
+    publisher: item.publisher || item.host_venue?.publisher || '',
+    journal: item.journal || item['container-title']?.[0] || item.venue || item.publicationVenue?.name || item.host_venue?.display_name || '',
+    volume: item.volume || item.biblio?.volume || '',
+    issue: item.issue || item.biblio?.issue || '',
+    pages: item.page || [item.biblio?.first_page, item.biblio?.last_page].filter(Boolean).join('-'),
+    description: htmlToLookupText(Array.isArray(item.abstract) ? item.abstract.join(' ') : item.abstract || item.description || ''),
+    subjects,
+    doi: item.DOI || item.doi || item.externalIds?.DOI || '',
+    isbn: Array.isArray(item.ISBN) ? item.ISBN[0] : item.ISBN || '',
+    issn: Array.isArray(issnValues) ? issnValues[0] || '' : issnValues,
+    language: item.language || '',
+    cover_url: item.imageLinks?.thumbnail?.replace(/^http:/i, 'https:') ||
+      item.cover_url || ''
+  };
+}
+
+async function fetchJsonOrNull(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Metadata provider returned ${response.status}.`);
+  return response.json();
 }
 
 async function fetchOpenLibraryByIsbn(isbn) {
-  const response = await fetch(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`);
-  if (!response.ok) return null;
-  const data = await response.json();
-
-  let authors = [];
-  if (Array.isArray(data.authors)) {
-    authors = await Promise.all(data.authors.slice(0, 5).map(async (author) => {
-      try {
-        const res = await fetch(`https://openlibrary.org${author.key}.json`);
-        if (!res.ok) return '';
-        const a = await res.json();
-        return a.name || '';
-      } catch {
-        return '';
-      }
-    }));
-  }
-
-  return {
-    source: 'Open Library',
-    title: data.title || '',
-    authors: authors.filter(Boolean).join(' | '),
-    publisher: Array.isArray(data.publishers) ? data.publishers.join(', ') : '',
-    year: extractLookupYear(data.publish_date || ''),
-    description: typeof data.description === 'string' ? data.description : (data.description?.value || ''),
-    subjects: data.subjects || [],
-    cover_url: data.covers?.length ? `https://covers.openlibrary.org/b/id/${data.covers[0]}-L.jpg` : `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`
-  };
+  const key = `ISBN:${isbn}`;
+  const data = await fetchJsonOrNull(`https://openlibrary.org/api/books?bibkeys=${encodeURIComponent(key)}&format=json&jscmd=data`);
+  const book = data?.[key];
+  if (!book) return null;
+  return makeMetadataRecord('Open Library', {
+    title: book.title,
+    authors: book.authors?.map(author => author.name) || [],
+    publishers: book.publishers?.map(publisher => publisher.name),
+    publisher: book.publishers?.map(publisher => publisher.name).join(', '),
+    publishedDate: book.publish_date,
+    description: book.description?.value || book.description || '',
+    subjects: book.subjects?.map(subject => subject.name) || [],
+    ISBN: book.identifiers?.isbn_13 || book.identifiers?.isbn_10 || [isbn],
+    imageLinks: { thumbnail: book.cover?.large || book.cover?.medium || book.cover?.small }
+  });
 }
 
 async function fetchGoogleBooksByIsbn(isbn) {
-  const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
-  if (!response.ok) return null;
-  const data = await response.json();
-  const item = data.items?.[0];
-  if (!item) return null;
-
-  const info = item.volumeInfo || {};
-  return {
-    source: 'Google Books',
-    title: [info.title, info.subtitle].filter(Boolean).join(': '),
-    authors: Array.isArray(info.authors) ? info.authors.join(' | ') : '',
-    publisher: info.publisher || '',
-    year: extractLookupYear(info.publishedDate || ''),
-    description: info.description || '',
+  const data = await fetchJsonOrNull(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
+  const info = data?.items?.[0]?.volumeInfo;
+  if (!info) return null;
+  return makeMetadataRecord('Google Books', {
+    ...info,
+    authors: info.authors || [],
     subjects: info.categories || [],
-    cover_url: info.imageLinks?.thumbnail ? info.imageLinks.thumbnail.replace('http:', 'https:').replace('&edge=curl', '') : ''
-  };
+    publishedDate: info.publishedDate,
+    ISBN: info.industryIdentifiers?.find(item => item.type === 'ISBN_13')?.identifier ||
+      info.industryIdentifiers?.find(item => item.type === 'ISBN_10')?.identifier || isbn
+  });
 }
 
-async function fetchCrossRefByIsbn(isbn) {
-  // CrossRef works best for scholarly books/chapters and may return DOI metadata.
-  const response = await fetch(`https://api.crossref.org/works?filter=isbn:${encodeURIComponent(isbn)}&rows=5`);
-  if (!response.ok) return null;
-  const data = await response.json();
-  const item = data.message?.items?.[0];
-  if (!item) return null;
-
-  const title = Array.isArray(item.title) ? item.title[0] : '';
-  const authors = Array.isArray(item.author)
-    ? item.author.map(a => [a.given, a.family].filter(Boolean).join(' ')).filter(Boolean).join(' | ')
-    : '';
-  const year = item.published?.['date-parts']?.[0]?.[0] || item.created?.['date-parts']?.[0]?.[0] || '';
-  const description = Array.isArray(item.abstract) ? item.abstract.join(' ') : (item.abstract || '');
-
-  return {
-    source: 'CrossRef',
-    title,
-    authors,
-    publisher: item.publisher || '',
-    year,
-    description: String(description).replace(/<[^>]*>/g, ''),
-    subjects: item.subject || [],
-    doi: item.DOI || '',
-    cover_url: ''
-  };
+async function fetchCrossrefByDoi(doi) {
+  const data = await fetchJsonOrNull(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+  return data?.message ? makeMetadataRecord('Crossref', data.message) : null;
 }
 
-async function fetchLibraryOfCongressByIsbn(isbn) {
-  // Library of Congress SRU endpoint. Browser CORS may vary; failures are ignored.
-  const url = `https://www.loc.gov/books/?fo=json&c=5&fa=number_isbn:${encodeURIComponent(isbn)}`;
-  const response = await fetch(url);
-  if (!response.ok) return null;
-  const data = await response.json();
-  const item = data.results?.[0];
-  if (!item) return null;
-
-  return {
-    source: 'Library of Congress',
-    title: item.title || '',
-    authors: Array.isArray(item.contributor) ? item.contributor.join(' | ') : (item.contributor || ''),
-    publisher: Array.isArray(item.publisher) ? item.publisher.join(', ') : (item.publisher || ''),
-    year: extractLookupYear(item.date || ''),
-    description: Array.isArray(item.description) ? item.description.join(' ') : (item.description || ''),
-    subjects: item.subject || [],
-    cover_url: item.image_url?.[0] || ''
-  };
+async function fetchOpenAlexByDoi(doi) {
+  const data = await fetchJsonOrNull(`https://api.openalex.org/works/https://doi.org/${doi}`);
+  return data ? makeMetadataRecord('OpenAlex', {
+    ...data,
+    abstract: reconstructOpenAlexAbstract(data.abstract_inverted_index)
+  }) : null;
 }
 
-function mergeMultiSourceMetadata(records, isbn) {
-  const valid = records.filter(Boolean).sort((a, b) => scoreMetadata(b) - scoreMetadata(a));
-  const best = valid[0] || {};
-  const allSubjects = uniqueList(valid.flatMap(record => record.subjects || []));
-  const longestDescription = valid
-    .map(record => record.description || '')
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length)[0] || '';
-
-  return {
-    isbn,
-    source: valid.map(record => record.source).join(' + '),
-    title: best.title || valid.find(r => r.title)?.title || '',
-    authors: best.authors || valid.find(r => r.authors)?.authors || '',
-    publisher: best.publisher || valid.find(r => r.publisher)?.publisher || '',
-    year: best.year || valid.find(r => r.year)?.year || '',
-    description: longestDescription,
-    subjects: allSubjects,
-    research_areas: mapLookupSubjects(allSubjects),
-    cover_url: valid.find(r => r.cover_url)?.cover_url || '',
-    doi: valid.find(r => r.doi)?.doi || ''
-  };
+async function fetchSemanticScholarByDoi(doi) {
+  const fields = 'title,authors,year,abstract,venue,publicationVenue,externalIds,publicationDate,fieldsOfStudy,openAccessPdf';
+  const data = await fetchJsonOrNull(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=${fields}`);
+  return data ? makeMetadataRecord('Semantic Scholar', data) : null;
 }
 
-function applyIsbnMetadata(metadata, isbn) {
-  setLookupField('title', metadata.title, true);
-  setLookupField('authors', metadata.authors);
-  setLookupField('year', metadata.year);
-  setLookupField('isbn', isbn, true);
-  setLookupField('doi', metadata.doi);
-  setLookupField('abstract', metadata.description);
-  setLookupField('researchAreas', metadata.research_areas);
+async function fetchOpenAlexByIssn(issn) {
+  const data = await fetchJsonOrNull(`https://api.openalex.org/sources/issn:${encodeURIComponent(issn)}`);
+  return data ? makeMetadataRecord('OpenAlex', {
+    journal: data.display_name,
+    publisher: data.host_organization_name,
+    issn: data.issn,
+    subjects: data.topics?.map(topic => topic.display_name) || data.x_concepts?.map(topic => topic.display_name) || [],
+    language: data.language || ''
+  }) : null;
+}
 
+async function fetchCrossrefJournalByIssn(issn) {
+  const data = await fetchJsonOrNull(`https://api.crossref.org/journals/${encodeURIComponent(issn)}`);
+  return data?.message ? makeMetadataRecord('Crossref', {
+    ...data.message,
+    journal: Array.isArray(data.message.title) ? data.message.title[0] : data.message.title
+  }) : null;
+}
+
+function applyIdentifierValue(identifier, sourceFieldId) {
+  const target = identifier.type === 'isbn' ? 'isbn' : identifier.type;
+  const field = document.getElementById(target);
+  if (field && (!field.value.trim() || sourceFieldId === target)) {
+    field.value = identifier.value;
+  }
+}
+
+function applyIsbnMetadata(metadata, identifier) {
+  const fields = {
+    title: identifier.type === 'issn' ? '' : metadata.title,
+    authors: metadata.authors,
+    year: metadata.year,
+    isbn: metadata.isbn || (identifier.type === 'isbn' ? identifier.value : ''),
+    issn: metadata.issn || (identifier.type === 'issn' ? identifier.value : ''),
+    doi: metadata.doi || (identifier.type === 'doi' ? identifier.value : ''),
+    publisher: metadata.publisher,
+    journal: metadata.journal || (identifier.type === 'issn' ? metadata.title : ''),
+    volume: metadata.volume,
+    issue: metadata.issue,
+    pages: metadata.pages,
+    language: metadata.language,
+    abstract: metadata.description,
+    keywords: uniqueList(metadata.subjects || []).join(', '),
+    researchAreas: uniqueList(metadata.subjects || []).join(', '),
+    coverUrl: metadata.cover_url
+  };
+  let filled = 0;
+  for (const [fieldId, value] of Object.entries(fields)) {
+    const field = document.getElementById(fieldId);
+    if (field && !field.value.trim() && value != null && String(value).trim()) {
+      field.value = String(value).trim();
+      filled += 1;
+    }
+  }
   const type = document.getElementById('type');
-  if (type && !type.value) type.value = 'Book';
-
-  let coverUrlInput = document.getElementById('coverUrlFromIsbn');
-  if (!coverUrlInput) {
-    coverUrlInput = document.createElement('input');
-    coverUrlInput.type = 'hidden';
-    coverUrlInput.id = 'coverUrlFromIsbn';
-    document.getElementById('publicationForm')?.appendChild(coverUrlInput);
+  if (type && !type.value) {
+    if (identifier.type === 'isbn') type.value = 'Book';
+    else if (identifier.type === 'doi' && metadata.journal) type.value = 'Journal Article';
   }
-  coverUrlInput.value = metadata.cover_url || '';
-
-  const sourceText = metadata.source || 'available sources';
-  if (metadata.cover_url) {
-    setIsbnLookupNotice(`Metadata found from ${sourceText}. Online cover found, but upload the official RMRDC cover image for best quality.`);
-  } else {
-    setIsbnLookupNotice(`Metadata found from ${sourceText}. No online cover found; upload cover manually.`);
-  }
+  const source = metadata.source || 'the metadata provider';
+  const missing = identifier.type === 'issn'
+    ? [
+      ...(!metadata.journal && !metadata.title ? ['journal title'] : []),
+      ...(!metadata.publisher ? ['publisher'] : [])
+    ]
+    : [
+      ...(!metadata.title ? ['title'] : []),
+      ...(!metadata.authors ? ['authors'] : []),
+      ...(!metadata.year ? ['publication year'] : []),
+      ...(!metadata.description ? ['abstract/description'] : [])
+    ];
+  setIsbnLookupNotice(
+    `Metadata found via ${source}; ${filled} blank field(s) filled. Review the record before saving.` +
+    (missing.length ? ` The source did not provide ${missing.join(', ')}.` : '')
+  );
 }
 
 async function lookupIsbnMetadata() {
+  const lookupButton = isbnLookupBtn;
+  const originalLabel = lookupButton?.textContent;
+  if (lookupButton?.disabled) return;
   try {
-    const isbn = normalizeIsbnInput(document.getElementById('isbn')?.value || '');
-    if (!isbn || ![10, 13].includes(isbn.length)) {
-      throw new Error('Enter a valid ISBN-10 or ISBN-13 first.');
+    const genericInput = document.getElementById('metadataIdentifier');
+    const sourceField = genericInput?.value.trim()
+      ? genericInput
+      : [doiInput, document.getElementById('issn'), isbnInput].find(field => field?.value.trim());
+    const identifier = detectMetadataIdentifier(sourceField?.value || '');
+    applyIdentifierValue(identifier, sourceField?.id);
+    if (lookupButton) {
+      lookupButton.disabled = true;
+      lookupButton.classList.add('is-loading');
+      lookupButton.textContent = 'Searching…';
+      lookupButton.setAttribute('aria-busy', 'true');
     }
+    setIsbnLookupNotice(`Searching ${identifier.type.toUpperCase()} metadata…`);
 
-    setIsbnLookupNotice('Searching Open Library, Google Books, CrossRef and Library of Congress...');
+    const providers = identifier.type === 'isbn'
+      ? [
+        () => fetchOpenLibraryByIsbn(identifier.value),
+        () => fetchGoogleBooksByIsbn(identifier.value)
+      ]
+      : identifier.type === 'doi'
+        ? [
+          () => fetchCrossrefByDoi(identifier.value),
+          () => fetchOpenAlexByDoi(identifier.value),
+          () => fetchSemanticScholarByDoi(identifier.value)
+        ]
+        : [
+          () => fetchOpenAlexByIssn(identifier.value),
+          () => fetchCrossrefJournalByIssn(identifier.value)
+        ];
 
-    const lookups = await Promise.allSettled([
-      fetchOpenLibraryByIsbn(isbn),
-      fetchGoogleBooksByIsbn(isbn),
-      fetchCrossRefByIsbn(isbn),
-      fetchLibraryOfCongressByIsbn(isbn)
-    ]);
-
-    const records = lookups
-      .filter(result => result.status === 'fulfilled' && result.value)
-      .map(result => result.value);
-
+    const errors = [];
+    const records = [];
+    for (const provider of providers) {
+      try {
+        const record = await provider();
+        if (record) records.push(record);
+        const enoughMetadata = identifier.type === 'issn'
+          ? record?.journal && record?.publisher
+          : record?.title && record?.authors && record?.year && record?.description;
+        if (enoughMetadata) break;
+      } catch (error) {
+        errors.push(error);
+        console.warn('Metadata provider lookup failed:', error);
+      }
+    }
     if (!records.length) {
-      throw new Error('No metadata found for this ISBN. Use Auto Fill Details from PDF/HTML or fill manually.');
+      const label = identifier.type.toUpperCase();
+      if (errors.length === providers.length) {
+        throw new Error(`All ${label} metadata services are temporarily unavailable. Try again later or enter the details manually.`);
+      }
+      throw new Error(`No record was found for this ${label}. Check the identifier or enter the publication details manually.`);
     }
-
-    const metadata = mergeMultiSourceMetadata(records, isbn);
-    applyIsbnMetadata(metadata, isbn);
+    const fields = [
+      'title', 'authors', 'year', 'publisher', 'journal', 'volume', 'issue',
+      'pages', 'description', 'doi', 'isbn', 'issn', 'language', 'cover_url'
+    ];
+    const metadata = Object.fromEntries(fields.map(field => [
+      field,
+      records.map(record => record[field]).find(value => value != null && String(value).trim()) || ''
+    ]));
+    metadata.subjects = uniqueList(records.flatMap(record => record.subjects || []));
+    metadata.source = uniqueList(records.map(record => record.source)).join(' + ');
+    applyIsbnMetadata(metadata, identifier);
   } catch (error) {
-    console.error(error);
-    setIsbnLookupNotice(error.message || 'Metadata lookup failed.', true);
+    console.error('Publication metadata lookup failed:', error);
+    setIsbnLookupNotice(error instanceof Error ? error.message : 'Metadata lookup failed. Please try again.', true);
+  } finally {
+    if (lookupButton) {
+      lookupButton.disabled = false;
+      lookupButton.classList.remove('is-loading');
+      lookupButton.removeAttribute('aria-busy');
+      lookupButton.textContent = originalLabel || 'Lookup Metadata';
+    }
   }
 }
 
 isbnLookupBtn?.addEventListener('click', lookupIsbnMetadata);
 
-document.getElementById('isbn')?.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && event.ctrlKey) {
+document.getElementById('metadataIdentifier')?.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
     event.preventDefault();
     lookupIsbnMetadata();
   }
@@ -1594,9 +1831,117 @@ async function generatePublicationProfile(sourceText, metadata = {}) {
   if (error?.name === 'FunctionsFetchError') {
     throw new Error('The AI profile service is temporarily unavailable. Please try again later.');
   }
-  if (error) throw new Error('AI profile generation failed. Please try again later.');
+  if (error) {
+    const context = error.context && typeof error.context.json === 'function'
+      ? await error.context.json().catch(() => null)
+      : null;
+    throw new Error(context?.error || 'AI profile generation failed. Please try again later.');
+  }
   if (!data?.profile) throw new Error('The AI service could not create a publication profile. Please try again later.');
   return data.profile;
+}
+
+function getPublicationSummaryMetadata() {
+  const fields = {
+    title: 'title',
+    authors: 'authors',
+    year: 'year',
+    type: 'type',
+    isbn: 'isbn',
+    doi: 'doi',
+    issn: 'issn',
+    publisher: 'publisher',
+    journal: 'journal',
+    volume: 'volume',
+    issue: 'issue',
+    pages: 'pages',
+    language: 'language',
+    abstract: 'abstract',
+    research_significance: 'researchSignificance',
+    key_findings: 'keyFindings',
+    methodology: 'methodology',
+    data_resources: 'dataResources',
+    research_gaps: 'researchGap',
+    research_implications: 'researchImplications',
+    context_geography: 'contextGeography',
+    keywords: 'keywords',
+    limitations: 'researchLimitations',
+    recommended_for: 'recommendedFor',
+    research_areas: 'researchAreas'
+  };
+  return Object.fromEntries(Object.entries(fields).map(([key, id]) => [
+    key,
+    document.getElementById(id)?.value.trim() || ''
+  ]));
+}
+
+async function generatePublicationSummary(replaceAll = false) {
+  const button = document.getElementById('generatePublicationSummaryBtn');
+  const replaceButton = document.getElementById('replacePublicationSummaryBtn');
+  const status = document.getElementById('generatePublicationSummaryStatus');
+  if (button?.disabled || replaceButton?.disabled) return;
+  if (replaceAll && !window.confirm('Replace the current Abstract and Key findings / evidence with generated text?')) return;
+
+  const existingSummary = ['abstract', 'keyFindings'].some(id => document.getElementById(id)?.value.trim());
+  if (existingSummary && !replaceAll) {
+    setNotice(status, 'Existing abstract or key findings were preserved. Use “Replace all” to overwrite them.');
+  } else {
+    setNotice(status, 'Preparing publication evidence...');
+  }
+  if (button) button.disabled = true;
+  if (replaceButton) replaceButton.disabled = true;
+
+  try {
+    const mode = typeof getPublicationMode === 'function' ? getPublicationMode() : 'pdf';
+    let sourceText = '';
+    let extractionNote = '';
+    if (mode === 'pdf') {
+      const file = document.getElementById('pdf')?.files?.[0];
+      if (file) {
+        try {
+          sourceText = await extractPdfTextAuto(file);
+        } catch (error) {
+          console.warn('PDF text extraction failed; using publication metadata:', error);
+          extractionNote = 'PDF text could not be extracted; using entered metadata only. ';
+        }
+      }
+    } else if (mode === 'html') {
+      const files = document.getElementById('ebookFolder')?.files;
+      if (files?.length) sourceText = (await extractHtmlTextAuto(files, document.getElementById('ebookEntry')?.value)).text;
+    }
+
+    const metadata = getPublicationSummaryMetadata();
+    const profile = await generatePublicationProfile(sourceText, metadata);
+    const abstract = String(profile.abstract || '').trim();
+    const takeaways = Array.isArray(profile.key_takeaways)
+      ? profile.key_takeaways.map(item => String(item || '').trim()).filter(Boolean).slice(0, 5)
+      : [];
+    const findings = takeaways.length
+      ? takeaways.map(item => `• ${item}`).join('\n')
+      : String(profile.key_findings || '').trim();
+    const abstractField = document.getElementById('abstract');
+    const findingsField = document.getElementById('keyFindings');
+    let populated = 0;
+    if (abstractField && (replaceAll || !abstractField.value.trim()) && abstract) {
+      abstractField.value = abstract;
+      populated += 1;
+    }
+    if (findingsField && (replaceAll || !findingsField.value.trim()) && findings) {
+      findingsField.value = findings;
+      populated += 1;
+    }
+    if (!populated) {
+      setNotice(status, `${extractionNote}The available document or metadata did not support a new abstract or key takeaways. Existing entries were left unchanged.`, true);
+      return;
+    }
+    setNotice(status, `${extractionNote}Generated text is based only on available document text and metadata. Review and edit it before saving.`);
+  } catch (error) {
+    console.error('Publication summary generation failed:', error);
+    setNotice(status, error instanceof Error ? error.message : 'Could not generate the publication summary. Please try again.', true);
+  } finally {
+    if (button) button.disabled = false;
+    if (replaceButton) replaceButton.disabled = false;
+  }
 }
 
 async function autoFillPublicationDetails() {
@@ -1647,7 +1992,9 @@ async function autoFillPublicationDetails() {
     for (const [profileKey, fieldId] of Object.entries(publicationProfileFields)) {
       if (existingFields.has(fieldId)) continue;
       const field = document.getElementById(fieldId);
-      const value = profile[profileKey];
+      const value = profileKey === 'key_findings' && profile.key_takeaways?.length
+        ? profile.key_takeaways.map(item => `• ${item}`).join('\n')
+        : profile[profileKey];
       if (!field || value === undefined || value === null) continue;
       const normalized = Array.isArray(value) ? value.join(', ') : String(value).trim();
       if (!normalized) continue;
@@ -1671,12 +2018,16 @@ async function autoFillPublicationDetails() {
 }
 
 autoFillPublicationBtn?.addEventListener('click', autoFillPublicationDetails);
+document.getElementById('generatePublicationSummaryBtn')?.addEventListener('click', () => generatePublicationSummary());
+document.getElementById('replacePublicationSummaryBtn')?.addEventListener('click', () => generatePublicationSummary(true));
 document.getElementById('pdf')?.addEventListener('change', () => setAutoFillNotice('PDF selected. Click Auto Fill Details.'));
 document.getElementById('ebookFolder')?.addEventListener('change', () => setAutoFillNotice('HTML eBook folder selected. Click Auto Fill Details.'));
 
 publicationForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  setNotice(uploadMessage, 'Uploading publication...');
+  if (publicationForm.dataset.uploading === 'true') return;
+  publicationForm.dataset.uploading = 'true';
+  setNotice(uploadMessage, 'Preparing publication upload...');
   const submitButton = document.getElementById('uploadBtn');
   if (submitButton) submitButton.disabled = true;
   const uploadedObjects = [];
@@ -1686,13 +2037,23 @@ publicationForm?.addEventListener('submit', async (e) => {
   try {
     const mode = getPublicationMode();
     const coverFile = document.getElementById('cover').files[0];
+    const coverImageUrl = document.getElementById('coverUrl')?.value.trim() || '';
     const pdfFile = document.getElementById('pdf')?.files?.[0] || null;
     const ebookFiles = document.getElementById('ebookFolder')?.files || [];
     const ebookEntry = document.getElementById('ebookEntry')?.value.trim() || 'index.html';
     const ebookExternalUrl = document.getElementById('ebookExternalUrl')?.value.trim() || '';
     const libraryPageUrl = document.getElementById('libraryPageUrl')?.value.trim() || '';
 
-    if (mode !== 'library' && !coverFile) throw new Error('Cover image is required.');
+    if (mode !== 'library' && !coverFile && !coverImageUrl) throw new Error('Upload a cover image or enter a cover image URL.');
+    if (coverImageUrl && !coverFile && mode !== 'library') {
+      let parsedCoverUrl;
+      try {
+        parsedCoverUrl = new URL(coverImageUrl);
+      } catch {
+        throw new Error('Enter a valid HTTPS cover image URL.');
+      }
+      if (parsedCoverUrl.protocol !== 'https:') throw new Error('Cover image URLs must use HTTPS.');
+    }
     if (mode === 'pdf' && !pdfFile) throw new Error('PDF document is required.');
     if (mode === 'pdf' && pdfFile) {
       if (!/\.pdf$/i.test(pdfFile.name) || (pdfFile.type && pdfFile.type !== 'application/pdf')) {
@@ -1722,7 +2083,7 @@ publicationForm?.addEventListener('submit', async (e) => {
 
     let coverUrl = mode === 'library'
       ? getLibraryPageDetails(libraryPageUrl).coverUrl
-      : new URL('/assets/placeholder-cover.svg', window.location.origin).href;
+      : coverImageUrl || new URL('/assets/placeholder-cover.svg', window.location.origin).href;
     if (coverFile) {
       const coverUpload = await uploadFile(window.APP_CONFIG.STORAGE_BUCKET_COVERS, coverFile, 'covers');
       uploadedObjects.push({ bucket: window.APP_CONFIG.STORAGE_BUCKET_COVERS, path: coverUpload.path });
@@ -1736,6 +2097,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     let ebookStoragePath = null;
 
     if (mode === 'pdf') {
+      setNotice(uploadMessage, 'Uploading PDF...');
       if (isPaid) {
         setNotice(uploadMessage, 'Creating public preview PDF...');
         const previewFile = await makePreviewPdfFile(pdfFile, 4);
@@ -1775,6 +2137,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     const { data: { user }, error: userError } = await window.db.auth.getUser();
     if (userError || !user) throw new Error('Your session has expired. Sign in again before uploading.');
 
+    setNotice(uploadMessage, 'Saving metadata...');
     const payload = {
       title,
       authors: document.getElementById('authors').value.trim(),
@@ -1782,7 +2145,14 @@ publicationForm?.addEventListener('submit', async (e) => {
       year: Number(document.getElementById('year').value),
       created_by: user.id,
       isbn: document.getElementById('isbn')?.value.trim() || null,
+      issn: document.getElementById('issn')?.value.trim() || null,
       doi: document.getElementById('doi')?.value.trim() || null,
+      publisher: document.getElementById('publisher')?.value.trim() || null,
+      journal: document.getElementById('journal')?.value.trim() || null,
+      volume: document.getElementById('volume')?.value.trim() || null,
+      issue: document.getElementById('issue')?.value.trim() || null,
+      pages: document.getElementById('pages')?.value.trim() || null,
+      language: document.getElementById('language')?.value.trim() || null,
       citation: buildCitation({
         authors: document.getElementById('authors').value.trim(),
         year: Number(document.getElementById('year').value),
@@ -1820,7 +2190,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     recordCreated = true;
 
     if (mode === 'pdf' && pdfFile && publication?.id) {
-      setNotice(uploadMessage, 'Publication saved. Adding its PDF to the permanent Gemini File Search Store...');
+      setNotice(uploadMessage, 'Indexing for AI Librarian...');
       try {
         await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
       } catch (geminiError) {
@@ -1830,7 +2200,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     }
 
     if (publication?.id && mode !== 'library') {
-      setNotice(uploadMessage, 'Publication saved. Building searchable page-level evidence and embeddings...');
+      setNotice(uploadMessage, 'Indexing for AI Librarian...');
       try {
         const indexResult = await indexOnePublication(publication.id);
         setNotice(uploadMessage, `Publication saved and searchable: ${indexResult.chunks} evidence chunks indexed.`);
@@ -1864,7 +2234,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     const savedMessage = mode === 'library'
       ? 'RMRDC Digital Library publication added and embedded.'
       : 'Publication uploaded successfully.';
-    setNotice(uploadMessage, `${savedMessage} ${indexStatus} ${geminiStatus} ${alertStatus} ${notificationWarning || noMatches}`.trim(), indexFailed || geminiIndexFailed || Boolean(notificationWarning));
+    setNotice(uploadMessage, `Done. ${savedMessage} ${indexStatus} ${geminiStatus} ${alertStatus} ${notificationWarning || noMatches}`.trim(), indexFailed || geminiIndexFailed || Boolean(notificationWarning));
     await loadDashboardData();
   } catch (error) {
     console.error('Publication upload failed:', error);
@@ -1907,6 +2277,7 @@ publicationForm?.addEventListener('submit', async (e) => {
     if (errorCode) message += ` Reference: ${errorCode}.`;
     setNotice(uploadMessage, message, true);
   } finally {
+    publicationForm.dataset.uploading = 'false';
     if (submitButton) submitButton.disabled = false;
   }
 });
@@ -2122,12 +2493,20 @@ refreshAnalyticsBtn?.addEventListener('click', async () => { await loadStats(); 
 refreshActivityBtn?.addEventListener('click', loadActivityLogs);
 
 (async function init() {
+  if (!publicationForm) return;
   setupSidebarNavigation();
   const initialSectionFromHash = (window.location.hash || '').replace('#', '') || 'dashboard';
   currentAdminSection = initialSectionFromHash;
   showAdminSection(initialSectionFromHash);
   if (!window.db) return;
   await refreshAuthUI();
+  if (initialSectionFromHash === 'adminAccess' && adminCanManageAdmins) {
+    showAdminSection('adminAccess');
+    loadAdminAccounts().catch(error => {
+      console.error('Could not load administrator accounts:', error);
+      setNotice(adminAccessMessage, error.message || 'Could not load accounts.', true);
+    });
+  }
   const { data: { session } } = await window.db.auth.getSession();
   if (session?.user) {
     await loadDashboardData();

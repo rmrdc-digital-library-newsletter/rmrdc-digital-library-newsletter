@@ -7,10 +7,20 @@ const attachPdfButton = document.getElementById('aiAttachPdfBtn');
 const pdfStatus = document.getElementById('aiPdfStatus');
 const outputTypeFilter = document.getElementById('aiOutputTypeFilter');
 const yearFilter = document.getElementById('aiYearFilter');
-const MAX_PDF_SIZE = 50 * 1024 * 1024;
+const chatHistory = document.getElementById('aiChatHistory');
+const chatHistoryStatus = document.getElementById('aiChatHistoryStatus');
+const newChatButton = document.getElementById('aiNewChatBtn');
+const MAX_PDF_SIZE = 15 * 1024 * 1024;
 const GEMINI_API_HOST = 'generativelanguage.googleapis.com';
+const CHAT_HISTORY_KEY = 'rmrdc-ai-librarian-history-v1';
+const CHAT_WELCOME = 'Hello, I’m AI Librarian. Ask about a technology, raw material, research area, publication or sector. I’ll answer from available RMRDC sources, suggest useful next steps, and link you to the records behind my answer.';
+const MAX_CHAT_SESSIONS = 12;
+const MAX_CHAT_MESSAGES = 30;
 let attachedUserFile = null;
 let uploadingPdf = false;
+let chatSessions = [];
+let activeChatId = '';
+let requestInProgress = false;
 
 function publicationUrl(source) {
   const page = Number(source.page);
@@ -31,11 +41,12 @@ function setPdfStatus(message, state = '', file = attachedUserFile) {
   const pill = document.createElement('span');
   pill.className = 'ai-pdf-file-pill';
   const filename = document.createElement('span');
-  filename.textContent = file.name;
+  const displayName = file.displayName || file.name;
+  filename.textContent = displayName;
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = '×';
-  remove.setAttribute('aria-label', `Remove ${file.name}`);
+  remove.setAttribute('aria-label', `Remove ${displayName}`);
   remove.addEventListener('click', () => {
     attachedUserFile = null;
     if (pdfInput) pdfInput.value = '';
@@ -66,12 +77,12 @@ async function responseJson(response) {
 }
 
 async function uploadPdf(file) {
-  if (file.type !== 'application/pdf') {
+  if ((file.type && file.type !== 'application/pdf') || !file.name.toLowerCase().endsWith('.pdf')) {
     setPdfStatus('Choose a PDF file to attach.', 'error');
     return;
   }
   if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_PDF_SIZE) {
-    setPdfStatus('PDF files must be larger than 0 bytes and no larger than 50 MB.', 'error');
+    setPdfStatus('PDF files must be larger than 0 bytes and no larger than 15 MB.', 'error');
     return;
   }
 
@@ -80,50 +91,40 @@ async function uploadPdf(file) {
   if (chatSendButton) chatSendButton.disabled = true;
   setPdfStatus(`Uploading ${file.name}…`, 'uploading');
   try {
-    const sessionResponse = await fetch('/.netlify/functions/start-pdf-upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: file.name, size: file.size, mimeType: file.type })
-    });
-    const session = await responseJson(sessionResponse);
-    if (!sessionResponse.ok) {
-      throw new Error(session.error || 'Could not start the PDF upload. Please try again.');
+    const config = window.APP_CONFIG || {};
+    if (!window.db || !config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
+      throw new Error('PDF upload is not configured. Please try again later.');
     }
-    if (!isGoogleFileUrl(session.uploadUrl)) {
-      throw new Error('The PDF upload service returned an invalid upload address.');
-    }
-
-    const uploadResponse = await fetch(session.uploadUrl, {
+    const formData = new FormData();
+    formData.append('action', 'upload_temp_pdf');
+    formData.append('file', file, file.name);
+    const baseUrl = config.SUPABASE_URL.replace(/\/+$/, '');
+    const uploadResponse = await fetch(`${baseUrl}/functions/v1/ai-librarian`, {
       method: 'POST',
       headers: {
-        'Content-Type': file.type,
-        'X-Goog-Upload-Offset': '0',
-        'X-Goog-Upload-Command': 'upload, finalize'
+        apikey: config.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${config.SUPABASE_ANON_KEY}`
       },
-      body: file
+      body: formData
     });
     const uploadResult = await responseJson(uploadResponse);
     if (!uploadResponse.ok) {
       if (uploadResponse.status === 429 || uploadResponse.status === 503) {
         throw new Error('PDF upload is busy right now. Please try again shortly.');
       }
-      throw new Error('The PDF could not be uploaded. Please try again.');
+      throw new Error(uploadResult.error || 'The PDF could not be uploaded. Please try again.');
     }
 
-    const uploadedFile = uploadResult.file || uploadResult;
-    const uri = uploadedFile.uri || uploadedFile.file_uri;
-    const name = uploadedFile.displayName || uploadedFile.display_name || uploadedFile.name || file.name;
-    const mimeType = uploadedFile.mimeType || uploadedFile.mime_type || file.type;
-    if (!isGoogleFileUrl(uri) || mimeType !== 'application/pdf') {
+    if (!isGoogleFileUrl(uploadResult.fileUri) || uploadResult.mimeType !== 'application/pdf' || !uploadResult.displayName) {
       throw new Error('The upload service returned invalid PDF details.');
     }
 
-    attachedUserFile = { uri, name, mimeType };
-    const state = String(uploadedFile.state || '').toUpperCase();
-    setPdfStatus(
-      state === 'PROCESSING' ? 'PDF uploaded and processing; you can try your question shortly.' : 'PDF ready for chat.',
-      state === 'PROCESSING' ? 'uploading' : 'ready'
-    );
+    attachedUserFile = {
+      fileUri: uploadResult.fileUri,
+      mimeType: uploadResult.mimeType,
+      displayName: uploadResult.displayName
+    };
+    setPdfStatus('PDF ready for chat.', 'ready');
   } catch (error) {
     console.error('PDF upload failed:', error);
     setPdfStatus(error instanceof Error ? error.message : 'PDF upload failed. Please try again.', 'error');
@@ -238,6 +239,34 @@ function renderRecommendations(container, recommendations, sources = []) {
   container.append(section);
 }
 
+function renderRelatedPublications(container, sources = []) {
+  const seen = new Set();
+  const publications = sources.filter(source => {
+    if (!source?.publication_id || !source?.title || seen.has(source.publication_id)) return false;
+    seen.add(source.publication_id);
+    return true;
+  }).slice(1, 5);
+  if (!publications.length) return;
+
+  const section = document.createElement('section');
+  section.className = 'ai-answer-recommendations ai-related-publications';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Related publications to explore';
+  const list = document.createElement('ul');
+  publications.forEach(source => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = publicationUrl(source);
+    link.textContent = `${source.title}${source.year ? ` (${source.year})` : ''}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    item.append(link);
+    list.append(item);
+  });
+  section.append(heading, list);
+  container.append(section);
+}
+
 function renderSources(sources) {
   const sourceList = document.createElement('div');
   sourceList.className = 'ai-answer-sources';
@@ -297,7 +326,7 @@ function renderFileSearchSources(groundingMetadata) {
   return sourceList;
 }
 
-function addMessage(role, text, sources = []) {
+function addMessage(role, text, sources = [], options = {}) {
   const message = document.createElement('article');
   message.className = `chat-bubble ${role}`;
   const heading = document.createElement('strong');
@@ -308,6 +337,8 @@ function addMessage(role, text, sources = []) {
     const answer = document.createElement('div');
     answer.className = 'ai-answer-text';
     renderAnswer(answer, text, sources);
+    renderRecommendations(answer, options.recommendations || [], sources);
+    renderRelatedPublications(answer, sources);
     message.append(answer);
   } else {
     const paragraph = document.createElement('p');
@@ -317,10 +348,194 @@ function addMessage(role, text, sources = []) {
 
   const sourceList = renderSources(sources);
   if (sourceList) message.append(sourceList);
+  const fileSearchSources = renderFileSearchSources(options.groundingMetadata);
+  if (fileSearchSources) message.append(fileSearchSources);
+  if (options.error) message.classList.add('error');
 
   chatMessages.append(message);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+  const record = {
+    role,
+    text,
+    sources,
+    recommendations: options.recommendations || [],
+    groundingMetadata: options.groundingMetadata || null,
+    error: Boolean(options.error)
+  };
+  message.historyRecord = record;
+  if (options.persist !== false) {
+    const session = getActiveChat();
+    if (session) {
+      session.messages.push(record);
+      if (role === 'user' && session.title === 'New chat') {
+        session.title = text.trim().slice(0, 54) || 'New chat';
+      }
+      session.updatedAt = Date.now();
+      persistChatHistory();
+    }
+  }
   return message;
+}
+
+function normalizePublication(source) {
+  if (!source || typeof source !== 'object' || typeof source.publication_id !== 'string' || typeof source.title !== 'string') return null;
+  return {
+    publication_id: source.publication_id,
+    title: source.title.slice(0, 500),
+    author: typeof source.author === 'string' ? source.author.slice(0, 300) : '',
+    year: source.year || '',
+    page: Number(source.page) || null,
+    evidence_type: typeof source.evidence_type === 'string' ? source.evidence_type.slice(0, 100) : ''
+  };
+}
+
+function normalizeGroundingMetadata(metadata) {
+  const chunks = metadata?.groundingChunks;
+  if (!Array.isArray(chunks)) return null;
+  return {
+    groundingChunks: chunks.slice(0, 20).map(chunk => {
+      const source = chunk?.retrievedContext || chunk?.web || {};
+      return {
+        retrievedContext: {
+          title: String(source.title || source.documentName || source.uri || '').slice(0, 500),
+          uri: typeof source.uri === 'string' ? source.uri.slice(0, 2048) : ''
+        }
+      };
+    })
+  };
+}
+
+function normalizeChatMessage(message) {
+  if (!message || !['assistant', 'user'].includes(message.role) || typeof message.text !== 'string') return null;
+  return {
+    role: message.role,
+    text: message.text.slice(0, 12000),
+    sources: Array.isArray(message.sources) ? message.sources.map(normalizePublication).filter(Boolean).slice(0, 8) : [],
+    recommendations: Array.isArray(message.recommendations)
+      ? message.recommendations.filter(item => typeof item === 'string').map(item => item.slice(0, 1200)).slice(0, 3)
+      : [],
+    groundingMetadata: normalizeGroundingMetadata(message.groundingMetadata),
+    error: Boolean(message.error)
+  };
+}
+
+function createChatSession() {
+  return {
+    id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title: 'New chat',
+    updatedAt: Date.now(),
+    messages: [{ role: 'assistant', text: CHAT_WELCOME, sources: [], recommendations: [], groundingMetadata: null, error: false }]
+  };
+}
+
+function getActiveChat() {
+  return chatSessions.find(session => session.id === activeChatId) || null;
+}
+
+function showChatHistoryStatus(message) {
+  if (chatHistoryStatus) chatHistoryStatus.textContent = message;
+}
+
+function renderChatHistory() {
+  if (!chatHistory) return;
+  chatHistory.replaceChildren();
+  const orderedSessions = [...chatSessions].sort((a, b) => b.updatedAt - a.updatedAt);
+  orderedSessions.forEach(session => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `ai-chat-history-item${session.id === activeChatId ? ' active' : ''}`;
+    button.textContent = session.title || 'New chat';
+    button.disabled = requestInProgress;
+    if (session.id === activeChatId) button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', () => {
+      if (requestInProgress || session.id === activeChatId) return;
+      activeChatId = session.id;
+      renderTranscript();
+      renderChatHistory();
+      persistChatHistory();
+    });
+    chatHistory.append(button);
+  });
+  if (newChatButton) newChatButton.disabled = requestInProgress;
+}
+
+function persistChatHistory() {
+  try {
+    const activeSession = getActiveChat();
+    if (activeSession) activeSession.messages = activeSession.messages.slice(-MAX_CHAT_MESSAGES);
+    chatSessions = chatSessions
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, MAX_CHAT_SESSIONS);
+    if (!chatSessions.some(session => session.id === activeChatId)) activeChatId = chatSessions[0]?.id || '';
+    const savedSessions = chatSessions.map(session => ({
+      ...session,
+      messages: session.messages.map(normalizeChatMessage).filter(Boolean)
+    }));
+    window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify({ activeChatId, sessions: savedSessions }));
+    showChatHistoryStatus('');
+  } catch (error) {
+    console.warn('Could not save AI Librarian chat history:', error);
+    showChatHistoryStatus('Chat history could not be saved in this browser.');
+  }
+  renderChatHistory();
+}
+
+function renderTranscript() {
+  const session = getActiveChat();
+  if (!session || !chatMessages) return;
+  chatMessages.replaceChildren();
+  session.messages.forEach(entry => {
+    addMessage(entry.role, entry.text, entry.sources, {
+      persist: false,
+      recommendations: entry.recommendations,
+      groundingMetadata: entry.groundingMetadata,
+      error: entry.error
+    });
+  });
+}
+
+function initializeChatHistory() {
+  try {
+    const stored = window.localStorage.getItem(CHAT_HISTORY_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed.sessions)) {
+        chatSessions = parsed.sessions
+          .filter(session => session && typeof session.id === 'string' && Array.isArray(session.messages))
+          .map(session => ({
+            id: session.id,
+            title: typeof session.title === 'string' ? session.title.slice(0, 80) : 'New chat',
+            updatedAt: Number(session.updatedAt) || Date.now(),
+            messages: session.messages.map(normalizeChatMessage).filter(Boolean).slice(-MAX_CHAT_MESSAGES)
+          }))
+          .slice(0, MAX_CHAT_SESSIONS);
+        activeChatId = typeof parsed.activeChatId === 'string' ? parsed.activeChatId : '';
+      }
+    }
+  } catch (error) {
+    console.warn('Could not load AI Librarian chat history:', error);
+    showChatHistoryStatus('Saved chat history could not be loaded.');
+  }
+  if (!getActiveChat()) {
+    const session = createChatSession();
+    chatSessions.unshift(session);
+    activeChatId = session.id;
+  }
+  renderTranscript();
+  persistChatHistory();
+}
+
+function startNewChat() {
+  if (requestInProgress) return;
+  const session = createChatSession();
+  chatSessions.unshift(session);
+  activeChatId = session.id;
+  attachedUserFile = null;
+  if (pdfInput) pdfInput.value = '';
+  setPdfStatus('');
+  renderTranscript();
+  persistChatHistory();
+  chatInput.focus();
 }
 
 function partialJsonString(source, key) {
@@ -355,14 +570,14 @@ function partialJsonString(source, key) {
   return value;
 }
 
-async function askAILibrarian(question, userFile, filters = {}, answerElement) {
+async function askAILibrarian(question, tempFile, filters = {}, answerElement) {
   if (!window.db) throw new Error('AI Librarian is temporarily unavailable.');
   const config = window.APP_CONFIG || {};
   if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
     throw new Error('AI Librarian is not configured. Please try again later.');
   }
   const body = { question };
-  if (userFile) body.userFile = userFile;
+  if (tempFile) body.tempFile = tempFile;
   if (filters.outputType || filters.year) body.filters = filters;
 
   const baseUrl = config.SUPABASE_URL.replace(/\/+$/, '');
@@ -485,8 +700,30 @@ async function askAILibrarian(question, userFile, filters = {}, answerElement) {
   return { answer, recommendations, sources, groundingMetadata, evidenceFound: true };
 }
 
+async function recordQuestionMention(question) {
+  try {
+    if (!window.RMRDCHybridRecommender) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'js/hybrid-recommender.js';
+        script.dataset.hybridRecommender = 'true';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Could not load recommender activity tracking.'));
+        document.body.append(script);
+      });
+    }
+    await window.RMRDCHybridRecommender?.logMentionEvent(question, 'ask_librarian');
+  } catch (error) {
+    console.warn('Could not record AI Librarian technology activity:', error);
+  }
+}
+
+initializeChatHistory();
+newChatButton?.addEventListener('click', startNewChat);
+
 chatForm?.addEventListener('submit', async event => {
   event.preventDefault();
+  if (requestInProgress) return;
   const question = chatInput.value.trim();
   if (!question) return;
   if (uploadingPdf) {
@@ -506,7 +743,9 @@ chatForm?.addEventListener('submit', async event => {
     filters.year = year;
   }
 
+  requestInProgress = true;
   addMessage('user', question);
+  void recordQuestionMention(question);
   chatInput.value = '';
   const pending = addMessage('assistant', 'Checking relevant RMRDC sources…');
   pending.setAttribute('aria-busy', 'true');
@@ -517,6 +756,7 @@ chatForm?.addEventListener('submit', async event => {
     const result = await askAILibrarian(question, attachedUserFile, filters, pending.querySelector('.ai-answer-text'));
     renderAnswer(pending.querySelector('.ai-answer-text'), result.answer, result.sources);
     renderRecommendations(pending.querySelector('.ai-answer-text'), result.recommendations, result.sources);
+    renderRelatedPublications(pending.querySelector('.ai-answer-text'), result.sources);
     if (Array.isArray(result.sources)) {
       const sourceList = renderSources(result.sources);
       if (sourceList) pending.append(sourceList);
@@ -524,15 +764,27 @@ chatForm?.addEventListener('submit', async event => {
     const fileSearchSources = renderFileSearchSources(result.groundingMetadata);
     if (fileSearchSources) pending.append(fileSearchSources);
     if (!result.evidenceFound) pending.classList.add('no-evidence');
+    Object.assign(pending.historyRecord, {
+      text: result.answer,
+      sources: result.sources || [],
+      recommendations: result.recommendations || [],
+      groundingMetadata: result.groundingMetadata || null
+    });
+    persistChatHistory();
   } catch (error) {
     console.error('AI Librarian request failed:', error);
+    const errorMessage = error instanceof Error ? error.message : 'AI Librarian could not complete your request. Please try again later.';
     renderAnswer(
       pending.querySelector('.ai-answer-text'),
-      error instanceof Error ? error.message : 'AI Librarian could not complete your request. Please try again later.'
+      errorMessage
     );
     pending.classList.add('error');
+    Object.assign(pending.historyRecord, { text: errorMessage, error: true });
+    persistChatHistory();
   } finally {
     pending.removeAttribute('aria-busy');
+    requestInProgress = false;
+    renderChatHistory();
     if (chatSendButton) chatSendButton.disabled = false;
     if (attachPdfButton) attachPdfButton.disabled = false;
     chatInput.focus();

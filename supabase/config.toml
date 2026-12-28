@@ -15,3 +15,12 @@ verify_jwt = false
 
 [functions.ai-librarian]
 verify_jwt = false
+
+[functions.on-technology-approved]
+verify_jwt = true
+
+[functions.send-email-alert]
+verify_jwt = true
+
+[functions.investor-subscription]
+verify_jwt = true

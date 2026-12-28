@@ -4,7 +4,7 @@
   async function currentUser(){ if(!window.db) return null; const {data}=await window.db.auth.getUser(); return data?.user||null; }
   async function activeSubscription(){
     const u=await currentUser(); if(!u) return false;
-    try{ const {data}=await window.db.from('platform_subscriptions').select('id').eq('user_id',u.id).eq('status','active').or('ends_at.is.null,ends_at.gt.'+new Date().toISOString()).limit(1); return !!data?.length; }catch(e){ return false; }
+    try{ const now=new Date().toISOString(); const {data,error}=await window.db.from('platform_subscriptions').select('id').eq('user_id',u.id).eq('status','active').or('starts_at.is.null,starts_at.lte.'+now).or('ends_at.is.null,ends_at.gt.'+now).limit(1); if(error)throw error; return !!data?.length; }catch(e){ console.error('Could not check investor subscription:',e); return false; }
   }
   async function markViewed(opportunityId){
     const u=await currentUser(); if(!u||!window.db) return;

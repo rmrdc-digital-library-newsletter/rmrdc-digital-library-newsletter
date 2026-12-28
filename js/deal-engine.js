@@ -23,7 +23,7 @@
   function renderCards() {
     document.querySelectorAll("[data-deals-grid]").forEach(grid => {
       grid.innerHTML = state.deals.map(deal => `
-        <article class="deal-card" tabindex="0" data-deal-id="${esc(deal.id)}">
+        <article class="deal-card" tabindex="0" data-deal-id="${esc(deal.id)}" data-recommender-title="${esc(deal.title)}">
           <div class="deal-card-top">
             <span class="deal-sector">${esc(deal.sector)}</span>
             <span class="deal-score">${deal.matchScore}% match</span>
@@ -32,7 +32,7 @@
           <div class="deal-tags"><span>HS ${esc(deal.hsCode)}</span><span>TRL ${deal.trlLevel}</span></div>
           <p class="deal-gap"><small>NISSRAMP import gap</small><strong>${gap(deal.marketMacro.annualImportGapNgn)}</strong></p>
           <div class="deal-finance"><div><small>Pilot CapEx needed</small><strong>${money(deal.financials.pilotCapexNgn)}</strong></div></div>
-          <div class="deal-card-actions"><span class="quoted-badge">✓ Fabricator Quoted</span><button type="button" class="deal-open" data-open-deal="${esc(deal.id)}">View Deal Room &amp; Lean Canvas →</button></div>
+          <div class="deal-card-actions"><span class="quoted-badge">✓ Fabricator Quoted</span><button type="button" class="deal-open" data-open-deal="${esc(deal.id)}" data-recommender-title="${esc(deal.title)}">View Deal Room &amp; Lean Canvas →</button></div>
         </article>`).join("");
     });
   }
