@@ -1,16 +1,27 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateEmbedding } from "../_shared/publication-embedding.ts";
 
-const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") || "http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501")
-  .split(",").map(origin => origin.trim()).filter(Boolean);
+const allowedOrigins = new Set([
+  "https://rmrdc-cas.netlify.app",
+  "https://rmrdc-cas.com.ng",
+  "https://www.rmrdc-cas.com.ng",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500",
+  "http://localhost:5501",
+  "http://127.0.0.1:5501",
+  ...(Deno.env.get("CORS_ALLOWED_ORIGINS") || "").split(",").map(origin => origin.trim()).filter(Boolean)
+]);
 
 function headers(req: Request) {
   const origin = req.headers.get("origin") || "";
   return {
-    "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "null",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Expose-Headers": "X-RMRDC-Sources",
+    "Vary": "Origin",
     "Content-Type": "application/json"
   };
 }
