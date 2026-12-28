@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /dashboard/
+Disallow: /dashboard.html
+Disallow: /user-dashboard.html
+Disallow: /library-user-portal.html
+Disallow: /researcher-login.html
+Disallow: /raw-materials/admin.html
+Disallow: /login.html
+Disallow: /subscribe.html
+Disallow: /reset-password.html
+Disallow: /dealroom-
+
+Sitemap: https://rmrdc-cas.com.ng/sitemap.xml

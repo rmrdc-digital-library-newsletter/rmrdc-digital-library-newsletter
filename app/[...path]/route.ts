@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { renderCatalogPage } from "../catalog-pages";
+import { addSiteChrome } from "../site-chrome";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +23,17 @@ async function renderPage(_request: Request, context: RouteContext) {
   }
 
   const relativePath = cleanSegments.join("/");
+  const catalogPage = renderCatalogPage(relativePath);
+  if (catalogPage) {
+    return new Response(addSiteChrome(catalogPage, `/${relativePath}`), {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "public, max-age=300, s-maxage=3600",
+        "X-Page-Rendering": "netlify-server"
+      }
+    });
+  }
+
   const candidates = relativePath.endsWith(".html")
     ? [relativePath]
     : [`${relativePath}.html`, `${relativePath}/index.html`];
@@ -31,7 +44,7 @@ async function renderPage(_request: Request, context: RouteContext) {
     if (!filename.startsWith(`${templateRoot}${path.sep}`)) continue;
 
     try {
-      const html = await readFile(filename, "utf8");
+      const html = addSiteChrome(await readFile(filename, "utf8"), `/${candidate}`);
       return new Response(html, {
         headers: {
           "Content-Type": "text/html; charset=utf-8",

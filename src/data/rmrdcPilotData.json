@@ -1,0 +1,426 @@
+{
+  "updates": [
+    {
+      "id": "update-kaolin",
+      "badge": "Pilot Scale Ready",
+      "headline": "Kaolin Calcination Line Reaches Commercial Feasibility",
+      "summary": "Local beneficiation and calcination pilot reduces Nigeria's reliance on imported pharmaceutical- and paint-grade kaolin.",
+      "dealId": "kaolin-01",
+      "img": "/assets/pilot-plants/kaolin-calcination.jpg"
+    },
+    {
+      "id": "update-chitosan",
+      "badge": "Food & Pharma",
+      "headline": "Chitosan Coating Plant Patent Ready for Licensing",
+      "summary": "Bio-based edible coating line engineered from local crustacean shells to extend post-harvest shelf life.",
+      "dealId": "chitosan-02",
+      "img": "/assets/pilot-plants/chitosan-coating.jpg"
+    },
+    {
+      "id": "update-shea",
+      "badge": "Agro-Industrial",
+      "headline": "Shea Stearic Acid Unit Opens Investor Data Room",
+      "summary": "Fractionation unit converting Minna shea butter into industrial-grade stearic acid for cosmetics and rubber manufacturing.",
+      "dealId": "shea-03",
+      "img": "/assets/pilot-plants/shea-stearic-acid.jpg"
+    },
+    {
+      "id": "update-talc",
+      "badge": "Solid Minerals",
+      "headline": "Talc Beneficiation & Milling Protocols Validated",
+      "summary": "Purification of talc ores from Kagara (Niger) and Isanlu (Kogi) for domestic industrial and pharmaceutical supply.",
+      "dealId": "talc-04",
+      "img": "/assets/pilot-plants/talc-milling.jpg"
+    },
+    {
+      "id": "update-artemisinin",
+      "badge": "Pharmaceuticals",
+      "headline": "Artemisinin Extraction Unit Advances Anti-Malarial API",
+      "summary": "Batch solvent extraction process producing pure artemisinin from locally grown Artemisia annua leaves.",
+      "dealId": "artemisinin-05",
+      "img": "/assets/pilot-plants/artemisinin-extraction.jpg"
+    },
+    {
+      "id": "update-rice-husk",
+      "badge": "Waste-to-Wealth",
+      "headline": "Rice Husk Sodium Silicate Plant Ready for Scale-Up",
+      "summary": "Converts agricultural rice husk ash into industrial sodium silicate for detergent and chemical manufacturing.",
+      "dealId": "rice-husk-06",
+      "img": "/assets/pilot-plants/rice-husk-silicate.jpg"
+    }
+  ],
+  "pilotDeals": [
+    {
+      "id": "kaolin-01",
+      "patent": "NG/P/2019/6",
+      "sector": "Solid Minerals",
+      "dealStructure": "Equity / JV",
+      "title": "Kaolin Calcination Line",
+      "state": "Bauchi & Niger",
+      "capex": "₦185M",
+      "capexValue": 185,
+      "margin": "45%",
+      "payback": "20 Mo.",
+      "ioRatio": "1.4t raw kaolin → 1.0t calcined",
+      "loiStatus": "2 Industrial Buyer LOIs Active",
+      "img": "/assets/pilot-plants/kaolin-calcination.jpg"
+    },
+    {
+      "id": "chitosan-02",
+      "patent": "NG/P/2022/150",
+      "sector": "Agro-Processing & Bio-Materials",
+      "dealStructure": "Patent Licensing",
+      "title": "Chitosan Coating Plant",
+      "state": "Lagos & Abuja",
+      "capex": "₦95M",
+      "capexValue": 95,
+      "margin": "48%",
+      "payback": "16 Mo.",
+      "ioRatio": "5.0t dried shells → 1.0t chitosan",
+      "loiStatus": "Pilot Validation Complete",
+      "img": "/assets/pilot-plants/chitosan-coating.jpg"
+    },
+    {
+      "id": "shea-03",
+      "patent": "NG/PT/NC/2023/8852",
+      "sector": "Agro-Industrial & Cosmetics",
+      "dealStructure": "Equity / JV",
+      "title": "Shea Stearic Acid Unit",
+      "state": "Minna, Niger",
+      "capex": "₦120M",
+      "capexValue": 120,
+      "margin": "41%",
+      "payback": "18 Mo.",
+      "ioRatio": "1.8t crude shea → 1.0t stearic acid",
+      "loiStatus": "1 Anchor Offtaker Committed",
+      "img": "/assets/pilot-plants/shea-stearic-acid.jpg"
+    },
+    {
+      "id": "talc-04",
+      "patent": "NG/P/2020/228",
+      "sector": "Solid Minerals",
+      "dealStructure": "Equipment Supply / Licensing",
+      "title": "Talc Beneficiation & Milling Plant",
+      "state": "Niger & Kaduna",
+      "capex": "₦140M",
+      "capexValue": 140,
+      "margin": "43%",
+      "payback": "19 Mo.",
+      "ioRatio": "1.2t raw talc → 1.0t industrial grade",
+      "loiStatus": "Technical Dossier Ready",
+      "img": "/assets/pilot-plants/talc-milling.jpg"
+    },
+    {
+      "id": "artemisinin-05",
+      "patent": "F/PT/NC/2024/11519",
+      "sector": "Pharmaceuticals",
+      "dealStructure": "JV / Co-Investment",
+      "title": "Artemisinin Extraction Unit",
+      "state": "Plateau & Kaduna",
+      "capex": "₦210M",
+      "capexValue": 210,
+      "margin": "52%",
+      "payback": "22 Mo.",
+      "ioRatio": "120t dry biomass → 1.0t pure extract",
+      "loiStatus": "Pharma Offtake Discussions",
+      "img": "/assets/pilot-plants/artemisinin-extraction.jpg"
+    },
+    {
+      "id": "rice-husk-06",
+      "patent": "NG/PT/NC/2023/8851",
+      "sector": "Industrial Chemicals",
+      "dealStructure": "Patent Licensing",
+      "title": "Rice Husk Sodium Silicate Plant",
+      "state": "Ebonyi & Kebbi",
+      "capex": "₦110M",
+      "capexValue": 110,
+      "margin": "46%",
+      "payback": "17 Mo.",
+      "ioRatio": "2.5t rice husk ash → 1.0t sodium silicate",
+      "loiStatus": "1 Detergent Manufacturer LOI",
+      "img": "/assets/pilot-plants/rice-husk-silicate.jpg"
+    }
+  ],
+  "patentCatalog": [
+    {
+      "sn": 1,
+      "patent": "NG/P/2014/212",
+      "sector": "Industrial Chemicals",
+      "title": "Waterborne Paints from Natural Rubber Latex & PVAc Emulsion",
+      "relevance": "Reduces PVAc importation, increases local rubber latex utilization, creates jobs."
+    },
+    {
+      "sn": 2,
+      "patent": "NG/P/2015/94",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Anti-diabetic Effect of 9-Octadecenamide from Arachis hypogaea Seed",
+      "relevance": "Alternative nutraceutical for diabetes mellitus management and job creation."
+    },
+    {
+      "sn": 3,
+      "patent": "NG/P/2016/134",
+      "sector": "Solid Minerals & Manufacturing",
+      "title": "Automotive Brake Pad & Lining Using Palm Kernel Shell",
+      "relevance": "Reduces brake pad imports, utilizes palm kernel waste, generates employment."
+    },
+    {
+      "sn": 4,
+      "patent": "NG/P/2015/87",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Acha Dehulling Machine",
+      "relevance": "Upgrades indigenous Acha processing and builds local engineering capability."
+    },
+    {
+      "sn": 5,
+      "patent": "NG/P/2015/000086",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Method and Apparatus for Producing Dried Cassava Flour",
+      "relevance": "Flash dryer supporting 10% cassava flour inclusion policy and job creation."
+    },
+    {
+      "sn": 6,
+      "patent": "NG/P/2017/277",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Portable Self-Powered Mechanised System for Kilishi Production",
+      "relevance": "Hygienic, replicable Kilishi production for local consumption and export."
+    },
+    {
+      "sn": 7,
+      "patent": "NG/PT/NC/2018/2729",
+      "sector": "Manufacturing Equipment",
+      "title": "Automated Rapier Weaving Machine for Aso-Oke Fabric",
+      "relevance": "Upgrades indigenous weaving and increases local fibre utilization."
+    },
+    {
+      "sn": 9,
+      "patent": "NG/P/2019/4",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Phyto Medicine for the Treatment of Tuberculosis",
+      "relevance": "Local herbal substitute for imported tuberculosis drugs and job creation."
+    },
+    {
+      "sn": 10,
+      "patent": "NG/P/2019/5",
+      "sector": "Industrial Chemicals",
+      "title": "Co-production Plant for Sodium Hydroxide and Precipitated Calcium Carbonate (PCC)",
+      "relevance": "Reduces importation of sodium hydroxide and PCC while creating jobs."
+    },
+    {
+      "sn": 11,
+      "patent": "NG/P/2020/9",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Pharmaceutical Grade Starch from Tacca involucrata",
+      "relevance": "Reduces importation of pharmaceutical-grade starch from local non-food sources."
+    },
+    {
+      "sn": 12,
+      "patent": "NG/P/2020/14",
+      "sector": "Industrial Chemicals",
+      "title": "Web Offset Ink and Production Process",
+      "relevance": "Reduces importation of web offset ink using local raw materials."
+    },
+    {
+      "sn": 13,
+      "patent": "NG/P/2020/11",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Cultivation of Mushroom for Lovastatin (API)",
+      "relevance": "Reduces importation of lovastatin active pharmaceutical ingredient."
+    },
+    {
+      "sn": 14,
+      "patent": "NG/P/2020/10",
+      "sector": "Electronics & Medical Devices",
+      "title": "Fabrication and Automation of Resistivity Gas-Sensing Chamber",
+      "relevance": "Builds local capacity for gas sensing device development."
+    },
+    {
+      "sn": 15,
+      "patent": "NG/P/2020/12",
+      "sector": "Industrial Chemicals",
+      "title": "Copper Sulphate Plant and Production Process",
+      "relevance": "Local capacity for school/laboratory chemicals and import reduction."
+    },
+    {
+      "sn": 16,
+      "patent": "NG/P/2020/13",
+      "sector": "Industrial Chemicals",
+      "title": "Development of Adhesive for Envelope Production",
+      "relevance": "Reduces adhesive importation and supports local paper/envelope industries."
+    },
+    {
+      "sn": 17,
+      "patent": "NG/P/2020/63",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Dairy and Beef Cattle Feed from Sweet Sorghum Stalk",
+      "relevance": "Reduces animal feed importation using local agricultural residues."
+    },
+    {
+      "sn": 18,
+      "patent": "NG/P/2020/64",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Sweet Sorghum Syrup (Glucose Syrup) and Ethanol Plant",
+      "relevance": "Reduces glucose syrup and ethanol imports with local equipment."
+    },
+    {
+      "sn": 19,
+      "patent": "NG/P/2020/62",
+      "sector": "Solid Minerals & Manufacturing",
+      "title": "Design and Development of Gypsum Washing Machine",
+      "relevance": "Improves gypsum quality for local cement and POP production."
+    },
+    {
+      "sn": 20,
+      "patent": "NG/P/2020/219",
+      "sector": "Industrial Chemicals",
+      "title": "Alkyd Resins Using NIG 800 Hevea Seed Oil",
+      "relevance": "Local substitute for imported resins used in the paint industry."
+    },
+    {
+      "sn": 21,
+      "patent": "NG/P/2020/218",
+      "sector": "Electronics & Water",
+      "title": "Moringa oleifera Water-Based Water Treatment Plant",
+      "relevance": "Local substitute for imported water treatment chemicals with extended shelf life."
+    },
+    {
+      "sn": 22,
+      "patent": "NG/P/2020/227",
+      "sector": "Solid Minerals & Energy",
+      "title": "Small-Scale Naphtha Hydrotreating Unit (NHU)",
+      "relevance": "Builds local capacity for modular refineries and reduces fuel imports."
+    },
+    {
+      "sn": 23,
+      "patent": "NG/P/2020/225",
+      "sector": "Industrial Chemicals",
+      "title": "Bio-Butanol Production via ABE Fermentation Process",
+      "relevance": "Produces industrial chemicals from local raw materials."
+    },
+    {
+      "sn": 25,
+      "patent": "NG/P/2020/226",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Design and Development of Castor Seed Sheller",
+      "relevance": "Improves local utilization of castor seeds and creates jobs."
+    },
+    {
+      "sn": 26,
+      "patent": "NG/P/2020/217",
+      "sector": "Manufacturing Equipment",
+      "title": "Pilot Plant for Steam Distillation of Essential Oil",
+      "relevance": "Reduces importation of essential oils and builds local processing capacity."
+    },
+    {
+      "sn": 27,
+      "patent": "NG/P/2021/21",
+      "sector": "Agro-Processing & Equipment",
+      "title": "New Sweet Sorghum Variety: SAMSORG 50W",
+      "relevance": "Sustainable feedstock for local glucose syrup and ethanol production."
+    },
+    {
+      "sn": 28,
+      "patent": "NG/P/2021/39",
+      "sector": "Agro-Processing & Equipment",
+      "title": "New Sweet Sorghum Variety: SAMSORG 51W",
+      "relevance": "Sustainable feedstock for local glucose syrup and ethanol production."
+    },
+    {
+      "sn": 29,
+      "patent": "NG/P/2021/20",
+      "sector": "Agro-Processing & Equipment",
+      "title": "New Sweet Sorghum Variety: SAMSORG 52W",
+      "relevance": "Sustainable feedstock for local glucose syrup and ethanol production."
+    },
+    {
+      "sn": 30,
+      "patent": "NG/P/2021/414",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Herbal Composition for Diabetes (NAFDAC A7-2638L)",
+      "relevance": "Local herbal supplement from Adansonia digitata, Vernonia amygdalina, and gum acacia."
+    },
+    {
+      "sn": 31,
+      "patent": "NG/P/2020/405",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Herbal Composition for Stress & Blood Pressure: GASCA-N (NAFDAC A7-2639L)",
+      "relevance": "Local substitute for imported herbal supplements."
+    },
+    {
+      "sn": 32,
+      "patent": "NG/P/2022/66",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Herbal Medicinal Composition for Boosting Immunity",
+      "relevance": "Multi-extract local herbal formula reducing supplement imports."
+    },
+    {
+      "sn": 33,
+      "patent": "NG/P/2022/67",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Herbal Medicinal Composition for Treating Bacterial Infection",
+      "relevance": "Multi-extract local herbal formula reducing supplement imports."
+    },
+    {
+      "sn": 34,
+      "patent": "NG/P/2022/69",
+      "sector": "Solid Minerals & Manufacturing",
+      "title": "10 Tons/Day Hydrated Lime Plant with Modified Vertical Kiln",
+      "relevance": "Increases local limestone utilization and reduces hydrated lime imports."
+    },
+    {
+      "sn": 36,
+      "patent": "NG/P/2022/151",
+      "sector": "Agro-Processing & Equipment",
+      "title": "Pilot Plant for Bio-Ethanol & Glucose Syrup from Sugar Beets",
+      "relevance": "Reduces importation of glucose syrup, ethanol, and sugar."
+    },
+    {
+      "sn": 37,
+      "patent": "NG/PT/NC/2023/7100",
+      "sector": "Electronics & Medical Devices",
+      "title": "Microcontroller-Based Pulse Oximeter for Non-Invasive COVID-19 Detection",
+      "relevance": "Builds local medical device manufacturing capacity."
+    },
+    {
+      "sn": 38,
+      "patent": "NG/PT/NC/2023/7101",
+      "sector": "Pharmaceuticals & Nutraceuticals",
+      "title": "Process for Production of Enzyme (GMENZ)",
+      "relevance": "Reduces importation of industrial and pharmaceutical enzymes."
+    },
+    {
+      "sn": 39,
+      "patent": "NG/PT/NC/2023/7099",
+      "sector": "Industrial Chemicals",
+      "title": "Stirred Tank Bioreactor for Bio-Conversion of Starch to Sugar Syrup",
+      "relevance": "Reduces sugar syrup importation and builds local bioprocessing capacity."
+    },
+    {
+      "sn": 42,
+      "patent": "NG/PT/NC/2024/11241",
+      "sector": "Industrial Chemicals",
+      "title": "Saponification Crutcher for Crude Soap Production",
+      "relevance": "Domesticates soap noodle production and reduces secondary raw material imports."
+    },
+    {
+      "sn": 43,
+      "patent": "NG/PT/NC/2024/11242",
+      "sector": "Industrial Chemicals",
+      "title": "Evaporation Unit for Concentrating Sodium Silicate from Rice Husk",
+      "relevance": "Supports local sodium silicate production from agricultural waste."
+    },
+    {
+      "sn": 44,
+      "patent": "F/PT/NC/2024/11255",
+      "sector": "Solid Minerals & Manufacturing",
+      "title": "Fluidized Bed Flash Calciner for Gypsum to Plaster of Paris (POP)",
+      "relevance": "Reduces POP importation and builds local calcination capability."
+    },
+    {
+      "sn": 45,
+      "patent": "NG/PT/NC/2024/11518",
+      "sector": "Industrial Chemicals",
+      "title": "Process for Hydrogenation of Glucose to Sorbitol",
+      "relevance": "Domesticates sorbitol production and reduces chemical imports."
+    }
+  ]
+}

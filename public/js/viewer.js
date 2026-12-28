@@ -570,7 +570,11 @@ function hydrateSidebar(publication) {
     : '';
   const displayTitle = extractedTitle || publication.title || 'Untitled publication';
 
-  if (refs.cover) refs.cover.src = publication.cover_url || 'assets/placeholder-cover.svg';
+  if (refs.cover) {
+    refs.cover.src = publication.cover_url || 'assets/placeholder-cover.svg';
+    refs.cover.alt = `${displayTitle} publication cover`;
+    refs.cover.fetchPriority = 'high';
+  }
   if (refs.type) refs.type.textContent = publication.type || 'Publication';
   if (refs.title) refs.title.textContent = displayTitle;
   if (refs.authors) refs.authors.textContent = publication.authors || 'No author information';
@@ -581,10 +585,79 @@ function hydrateSidebar(publication) {
   if (refs.citation) refs.citation.textContent = formatCitation(publication);
   if (refs.views) refs.views.textContent = publication.view_count || 0;
   if (refs.downloads) refs.downloads.textContent = publication.download_count || 0;
+  updatePublicationMetadata(publication, displayTitle);
   const purchaseAvailable = isPaidPublication(publication) && Boolean(publication.pdf_path) && !isHtmlPublication(publication);
   refs.purchaseForm?.classList.toggle('hidden', !purchaseAvailable);
   if (refs.purchaseButton && purchaseAvailable) {
     refs.purchaseButton.textContent = `Pay ${formatPrice(publication.price)} with Paystack`;
+  }
+
+  function updatePublicationMetadata(publication, displayTitle) {
+    const canonical = new URL(window.location.pathname, window.location.origin);
+    if (publication.id) canonical.searchParams.set('id', String(publication.id));
+    const canonicalUrl = canonical.toString();
+    const abstract = String(publication.abstract || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 500);
+    const description = abstract || `${displayTitle} in the RMRDC Digital Library.`;
+    const setMeta = (selector, value) => {
+      document.querySelector(selector)?.setAttribute('content', value);
+    };
+    const title = `${displayTitle} | RMRDC Digital Library`;
+
+    document.title = title;
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl);
+
+    const year = String(publication.year || '');
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': /dataset/i.test(String(publication.type || '')) ? 'Dataset' : 'ScholarlyArticle',
+      name: displayTitle,
+      headline: displayTitle,
+      description,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      publisher: {
+        '@type': 'GovernmentOrganization',
+        name: 'Raw Materials Research and Development Council',
+        url: 'https://rmrdc-cas.com.ng/'
+      },
+      ...(publication.authors ? {
+        author: {
+          '@type': 'Person',
+          name: String(publication.authors)
+        }
+      } : {}),
+      ...(publication.type ? { genre: String(publication.type) } : {}),
+      ...(year && /^\d{4}$/.test(year) ? { datePublished: year } : {}),
+      ...(publication.doi ? {
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'DOI',
+          value: String(publication.doi)
+        }
+      } : publication.isbn ? {
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'ISBN',
+          value: String(publication.isbn)
+        }
+      } : {})
+    };
+    const schemaScript = document.getElementById('publicationStructuredData') ||
+      document.createElement('script');
+    schemaScript.id = 'publicationStructuredData';
+    schemaScript.type = 'application/ld+json';
+    schemaScript.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
+    document.head.append(schemaScript);
   }
   if (refs.abstract) {
     refs.abstract.textContent = containsDocumentFrontMatter
@@ -1116,6 +1189,7 @@ refs.download?.addEventListener('click', async () => {
   if (isHtmlPublication(currentPublication)) {
     const ebookUrl = getHtmlEbookUrl(currentPublication);
     if (!ebookUrl) return;
+    window.RMRDCAnalytics?.track('download_publication');
     await incrementMetric('download', currentPublication);
     window.open(ebookUrl, '_blank', 'noopener');
     return;
@@ -1130,6 +1204,7 @@ refs.download?.addEventListener('click', async () => {
     return;
   }
 
+  window.RMRDCAnalytics?.track('download_publication');
   await incrementMetric('download', currentPublication);
   window.open(pdfUrl, '_blank', 'noopener');
 });

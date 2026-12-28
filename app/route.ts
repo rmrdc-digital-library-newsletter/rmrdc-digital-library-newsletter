@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { addSiteChrome } from "./site-chrome";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const revalidate = 0;
 async function renderHome() {
   const filename = path.join(process.cwd(), "legacy-pages", "index.html");
   try {
-    const html = await readFile(filename, "utf8");
+    const html = addSiteChrome(await readFile(filename, "utf8"), "/");
     return new Response(html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",

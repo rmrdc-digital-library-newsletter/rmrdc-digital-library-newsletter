@@ -6,7 +6,7 @@ function matchPub(pub, interests){
   return interests.some(i => hay.includes(txt(i)));
 }
 function recCard(pub){
-  return `<article class="publication-card card lift"><a class="cover-link" href="viewer.html?id=${encodeURIComponent(pub.id)}"><div class="cover-wrap"><img class="cover-image" src="${pub.cover_url || 'assets/placeholder-cover.svg'}" alt="${pub.title} cover" /></div><div class="card-body"><span class="pill type-pill">${pub.type || 'Publication'}</span><h3 class="pub-title">${pub.title || 'Untitled publication'}</h3><p class="pub-meta">${pub.year || 'N/A'}${pub.authors ? ' • '+pub.authors : ''}</p></div></a></article>`;
+  return `<article class="publication-card card lift"><a class="cover-link" href="viewer.html?id=${encodeURIComponent(pub.id)}"><div class="cover-wrap"><img class="cover-image" src="${pub.cover_url || 'assets/placeholder-cover.svg'}" alt="${pub.title} cover" loading="lazy" /></div><div class="card-body"><span class="pill type-pill">${pub.type || 'Publication'}</span><h3 class="pub-title">${pub.title || 'Untitled publication'}</h3><p class="pub-meta">${pub.year || 'N/A'}${pub.authors ? ' • '+pub.authors : ''}</p></div></a></article>`;
 }
 async function loadPersonalRecommendations(){
   const grid=document.getElementById('recommendationsGrid'), hint=document.getElementById('recommendationHint');
