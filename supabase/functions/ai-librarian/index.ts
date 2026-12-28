@@ -510,7 +510,8 @@ ${numberedEvidence || "No matching RMRDC catalog evidence was found for this que
       answer: "AI Librarian could not generate an answer right now. The retrieved RMRDC publications are available in the sources below.",
       recommendations: [],
       sources,
-      evidenceFound: true
+      evidenceFound: true,
+      generationError: generationFailure
     });
   }
 });
