@@ -750,7 +750,7 @@ test('AI Librarian is the consistent public-facing name', async () => {
   assert.equal(response.status, 200);
   const html = await response.text();
 
-  assert.match(html, /<title>AI Librarian \| RMRDC<\/title>/);
+  assert.match(html, /<title>AI Librarian \| RMRDC Research Intelligence<\/title>/);
   assert.match(html, /Chat with AI Librarian/);
   assert.match(html, /Ask AI Librarian/);
   assert.doesNotMatch(html, /AI Research Assistant|AI Assistant/);
