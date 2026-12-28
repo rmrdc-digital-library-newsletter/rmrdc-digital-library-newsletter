@@ -375,7 +375,7 @@ Deno.serve(async req => {
     console.warn("Configured Gemini model is unavailable; using gemini-3.5-flash-lite.");
     model = "gemini-3.5-flash-lite";
   }
-  const fallbackModel = model === "gemini-3.5-flash-lite" ? null : "gemini-3.5-flash-lite";
+  const fallbackModel = model === "gemini-3.5-flash-lite" ? "gemini-3.1-flash-lite" : "gemini-3.5-flash-lite";
   const metadataFilterParts = [];
   if (outputType) {
     const escapedOutputType = outputType.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -401,7 +401,7 @@ ${numberedEvidence || "No matching RMRDC catalog evidence was found for this que
   try {
     const requestModel = async (modelName: string) => {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      const timeout = setTimeout(() => controller.abort(), 30000);
       try {
         return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${geminiKey}`, {
           method: "POST",
@@ -453,7 +453,7 @@ ${numberedEvidence || "No matching RMRDC catalog evidence was found for this que
       response = await requestModel(model);
     } catch (error) {
       if (!(error instanceof DOMException) || !["AbortError", "TimeoutError"].includes(error.name)) throw error;
-      const retryModel = fallbackModel || model;
+      const retryModel = fallbackModel;
       console.warn(`Gemini model ${model} timed out; retrying with ${retryModel}.`);
       model = retryModel;
       retried = true;
@@ -462,9 +462,18 @@ ${numberedEvidence || "No matching RMRDC catalog evidence was found for this que
     if ((response.status === 429 || response.status === 503) && !retried) {
       const failedModel = model;
       const providerError = await response.json().catch(() => null);
-      const retryModel = fallbackModel || model;
+      const retryModel = fallbackModel;
       console.warn(`Gemini model ${failedModel} returned ${response.status}; retrying with ${retryModel}.`, clean(providerError?.error?.message, 300));
       model = retryModel;
+      retried = true;
+      response = await requestModel(model);
+    }
+    if ([400, 404, 410].includes(response.status) && !retried) {
+      const failedModel = model;
+      const providerError = await response.json().catch(() => null);
+      console.warn(`Gemini model ${failedModel} returned ${response.status}; retrying with ${fallbackModel}.`, clean(providerError?.error?.message, 300));
+      model = fallbackModel;
+      retried = true;
       response = await requestModel(model);
     }
     if (response.status === 429 || response.status === 503) {
