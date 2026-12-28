@@ -506,8 +506,11 @@ ${numberedEvidence || "No matching RMRDC catalog evidence was found for this que
       generationFailure = error instanceof Error ? `runtime_${error.name}` : "runtime_unknown";
     }
     console.error("Grounded RMRDC answer generation failed:", generationFailure, error);
+    const failureAnswer = generationFailure === "provider_http_403"
+      ? "Gemini rejected the configured API key or project access. The retrieved RMRDC publications are available below; please contact the platform administrator to check the Gemini API key and project permissions."
+      : "AI Librarian could not generate an answer right now. The retrieved RMRDC publications are available in the sources below.";
     return json(req, {
-      answer: "AI Librarian could not generate an answer right now. The retrieved RMRDC publications are available in the sources below.",
+      answer: failureAnswer,
       recommendations: [],
       sources,
       evidenceFound: true,
