@@ -1,5 +1,5 @@
 (() => {
-  const GA_MEASUREMENT_ID = "G-XXXXXXXXXX";
+  const GA_MEASUREMENT_ID = "G-0KQ71E7PDN";
   const disabledAnalytics = Object.freeze({ track: () => {} });
   const privatePath = /^\/(?:admin(?:\/|$)|api(?:\/|$)|auth(?:\/|$)|dashboard(?:\/|\.|$)|user-dashboard\.html$|login\.html$|subscribe\.html$|reset-password\.html$|raw-materials\/admin\.html$|dealroom-(?:fabricator|investor|researcher)\.html$|library-user-portal\.html$)/i;
   const allowedEvents = new Set([
