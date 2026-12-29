@@ -33,7 +33,7 @@ exports.handler = async event => {
     return response(400, { error: 'Request body must be valid JSON.' });
   }
 
-  const { title, size, mimeType, outputType, year } = body || {};
+  const { publicationId, title, size, mimeType } = body || {};
   if (mimeType !== 'application/pdf') {
     return response(400, { error: 'Only PDF files can be indexed in the RMRDC File Search Store.' });
   }
@@ -43,15 +43,58 @@ exports.handler = async event => {
   if (typeof title !== 'string' || !title.trim() || title.length > 500) {
     return response(400, { error: 'A publication title of 1–500 characters is required.' });
   }
+  if (typeof publicationId !== 'string' || !/^[0-9a-f-]{36}$/i.test(publicationId)) {
+    return response(400, { error: 'A valid publication ID is required for public-only indexing.' });
+  }
 
-  const storeName = process.env.GEMINI_FILE_SEARCH_STORE_NAME;
+  const storeName = process.env.RMRDC_STORE_ID || process.env.GEMINI_FILE_SEARCH_STORE_NAME;
   if (!storeName || !/^fileSearchStores\/[A-Za-z0-9_-]+$/.test(storeName)) {
     return response(503, { error: 'The permanent Gemini File Search Store is not configured.' });
   }
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return response(503, { error: 'Gemini indexing is not configured.' });
 
-  const numericYear = Number(year);
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey || !authorization.token) {
+    return response(503, { error: 'Publication access could not be verified.' });
+  }
+  const publicationUrl = new URL(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/publications`);
+  publicationUrl.searchParams.set('select', 'id,title,is_paid,storage_type,publication_format,type,year,research_areas');
+  publicationUrl.searchParams.set('id', `eq.${publicationId}`);
+  publicationUrl.searchParams.set('limit', '1');
+  let publicationResponse;
+  try {
+    publicationResponse = await fetch(publicationUrl, {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${authorization.token}`
+      }
+    });
+  } catch (error) {
+    console.error('Public publication verification request failed:', error);
+    return response(503, { error: 'Publication access could not be verified.' });
+  }
+  if (!publicationResponse.ok) {
+    console.error('Public publication verification failed:', publicationResponse.status);
+    return response(503, { error: 'Publication access could not be verified.' });
+  }
+  const publicationRows = await publicationResponse.json().catch(() => null);
+  const publication = Array.isArray(publicationRows) ? publicationRows[0] : null;
+  if (!publication) return response(404, { error: 'Publication not found.' });
+  if (
+    publication.is_paid !== false ||
+    publication.storage_type !== 'public' ||
+    publication.publication_format !== 'pdf'
+  ) {
+    return response(403, { error: 'Only free, public PDF publications can be sent to Gemini.' });
+  }
+
+  const numericYear = Number(publication.year);
+  const sector = Array.isArray(publication.research_areas)
+    ? String(publication.research_areas.find(value => typeof value === 'string' && value.trim()) || '').trim()
+    : '';
+  const docType = typeof publication.type === 'string' ? publication.type.trim() : '';
   const requestUrl = `${GEMINI_UPLOAD_BASE}/${storeName}:uploadToFileSearchStore`;
   try {
     const uploadResponse = await fetch(requestUrl, {
@@ -65,10 +108,15 @@ exports.handler = async event => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        display_name: title.trim(),
+        display_name: publication.title,
         custom_metadata: [
-          { key: 'outputType', string_value: String(outputType || '') },
-          { key: 'year', numeric_value: Number.isFinite(numericYear) ? numericYear : 0 }
+          { key: 'visibility', string_value: 'public' },
+          { key: 'sector', string_value: sector || 'Unclassified' },
+          { key: 'doc_type', string_value: docType || 'RMRDC Publication' },
+          { key: 'outputType', string_value: docType || 'RMRDC Publication' },
+          ...(Number.isInteger(numericYear) && numericYear >= 1800 && numericYear <= 2100
+            ? [{ key: 'year', numeric_value: numericYear }]
+            : [])
         ]
       })
     });

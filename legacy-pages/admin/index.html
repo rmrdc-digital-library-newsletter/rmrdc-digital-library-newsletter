@@ -253,6 +253,7 @@
             <div class="field span-two"><label for="coverUrl">Cover image URL (optional)</label><input id="coverUrl" type="url" placeholder="https://..." /></div>
             <div class="field"><label for="price">Price (₦)</label><input id="price" type="number" min="0" step="0.01" placeholder="0.00" /></div>
             <div class="field"><label for="researchAreas">Research Areas / Topics</label><input id="researchAreas" type="text" placeholder="cassava, food science, biotechnology" /></div>
+            <div class="field span-two"><label><input id="publicAiProcessing" type="checkbox" /> This document is publicly releasable and may be processed by Gemini. Do not select for subscriber-only, staff-only, or locked investor material.</label></div>
             <div class="field span-two"><label for="abstract">Abstract / Description</label><textarea id="abstract" rows="5" required></textarea><small>Optional for publications embedded from the RMRDC Digital Library.</small></div>
             <div class="field span-two">
               <div class="summary-generation-actions">
@@ -325,6 +326,7 @@
               <button id="autoFillPublicationBtn" class="btn btn-secondary" type="button">Auto Fill Details</button>
             </div>
             <div id="autoFillStatus" class="notice hidden span-two"></div>
+            <div id="adminPdfRoleSummaries" class="notice hidden span-two" aria-live="polite"></div>
             <div class="form-actions span-two"><button id="uploadBtn" class="btn btn-primary" type="submit">Upload publication</button></div>
           </form>
           <div id="uploadMessage" class="notice hidden"></div>

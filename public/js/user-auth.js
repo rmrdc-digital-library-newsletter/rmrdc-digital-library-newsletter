@@ -41,7 +41,6 @@ const portalDetails = {
     system: 'RMRDC Investor Workspace',
     kicker: 'INVESTOR PORTAL ACCESS',
     title: 'Sign in to your investor portal',
-    description: 'Discover research-backed opportunities and manage your investment interests.',
     registerText: 'Create an investor account',
     registerHref: 'subscribe.html?tab=register&role=investor'
   },

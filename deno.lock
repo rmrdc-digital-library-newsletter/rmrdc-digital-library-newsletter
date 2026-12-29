@@ -471,6 +471,7 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@google/genai@^1.27.0",
         "npm:@netlify/plugin-nextjs@^5.12.0",
         "npm:@types/node@^26.6.5",
         "npm:@types/react-dom@^19.3.0",

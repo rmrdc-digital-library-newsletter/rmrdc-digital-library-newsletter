@@ -272,4 +272,162 @@ body{color:var(--ri-ink)}
 .site-header .top-nav .portal-nav-menu a{display:block;padding:10px 11px!important;border-radius:7px!important;color:#fff!important;font-size:11px!important;text-decoration:none}
 .site-header .top-nav .portal-nav-menu a:hover,.site-header .top-nav .portal-nav-menu a:focus-visible{background:rgba(255,255,255,.13)!important}
 @media(max-width:760px){.site-header .top-nav{overflow:visible!important;flex-wrap:wrap!important}.site-header .top-nav .portal-nav-dropdown{position:static}.site-header .portal-nav-menu{top:calc(100% + 3px);left:10px;max-width:calc(100vw - 40px)}}
+
+/* Keep the landing brand on one row and place navigation after it. */
+.landing-site-header .nav-row{
+  position:relative!important;
+  min-height:112px!important;
+  padding:12px 0!important;
+  gap:16px!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+}
+.landing-site-header .brand-wrap{
+  width:auto!important;
+  max-width:54%!important;
+  min-width:0!important;
+  flex:0 1 54%!important;
+  gap:12px!important;
+}
+.landing-site-header .brand-logo{
+  width:76px!important;
+  height:76px!important;
+  flex:0 0 76px!important;
+  object-fit:contain!important;
+}
+.landing-site-header .brand-wrap .eyebrow{
+  margin:0 0 2px!important;
+  font-size:.76rem!important;
+  line-height:1.25!important;
+}
+.landing-site-header .brand-wrap h1{
+  margin:0!important;
+  font-size:clamp(1.25rem,2vw,1.8rem)!important;
+  line-height:1.08!important;
+  white-space:nowrap!important;
+}
+.landing-site-header .brand-subtitle{
+  margin:3px 0 0!important;
+  font-size:.7rem!important;
+  line-height:1.2!important;
+}
+.landing-site-header .top-nav{
+  position:relative!important;
+  inset:auto!important;
+  flex:1 1 0!important;
+  width:auto!important;
+  max-width:none!important;
+  transform:none!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  padding:0 52px 0 0!important;
+  overflow:visible!important;
+}
+.landing-site-header .top-nav>a,
+.landing-site-header .portal-nav-dropdown>button{
+  min-height:40px!important;
+  padding:9px 12px!important;
+  font-size:12px!important;
+}
+.landing-site-header .site-menu-toggle{
+  position:absolute!important;
+  top:50%!important;
+  right:0!important;
+  z-index:2!important;
+  transform:translateY(-50%)!important;
+  order:initial!important;
+  width:42px!important;
+  min-width:42px!important;
+  height:42px!important;
+  margin:0!important;
+  pointer-events:auto;
+}
+@media(max-width:900px){
+  .landing-site-header .nav-row{
+    min-height:0!important;
+    padding:12px 0 8px!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:6px!important;
+  }
+  .landing-site-header .brand-wrap{
+    max-width:calc(100% - 54px)!important;
+    min-height:62px!important;
+  }
+  .landing-site-header .brand-logo{
+    width:58px!important;
+    height:58px!important;
+    flex-basis:58px!important;
+  }
+  .landing-site-header .brand-wrap h1{font-size:clamp(1.25rem,4vw,1.8rem)!important}
+  .landing-site-header .brand-wrap h1{white-space:normal!important}
+  .landing-site-header .top-nav{
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    width:100%!important;
+    min-height:42px!important;
+    padding:0 48px!important;
+    justify-content:center!important;
+    overflow:visible!important;
+  }
+  .landing-site-header .site-menu-toggle{
+    top:-48px!important;
+    right:0!important;
+    transform:none!important;
+    width:40px!important;
+    min-width:40px!important;
+    height:40px!important;
+  }
+}
+@media(max-width:560px){
+  .landing-site-header .nav-row{padding:10px 0 7px!important}
+  .landing-site-header .brand-wrap{gap:9px!important;max-width:calc(100% - 46px)!important}
+  .landing-site-header .brand-logo{width:48px!important;height:48px!important;flex-basis:48px!important}
+  .landing-site-header .brand-wrap .eyebrow{font-size:.61rem!important}
+  .landing-site-header .brand-wrap h1{font-size:clamp(1.05rem,5vw,1.4rem)!important}
+  .landing-site-header .brand-subtitle{font-size:.62rem!important}
+  .landing-site-header .top-nav{gap:2px!important;padding:0 44px!important}
+  .landing-site-header .top-nav>a,
+  .landing-site-header .portal-nav-dropdown>button{padding:7px 8px!important;font-size:11px!important}
+}
 .landing-services .service-icon svg{display:block;width:23px;height:23px}
+
+/* Center the landing copy and bring the hero content into the first viewport. */
+.landing-site-header+.ri-hero.ri-hero-dynamic{
+  min-height:420px!important;
+}
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-content{
+  min-height:420px!important;
+  padding:40px 20px!important;
+  align-items:center!important;
+  justify-items:center!important;
+}
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-dynamic-copy{
+  width:min(100%,1000px)!important;
+  max-width:1000px!important;
+  margin:0 auto!important;
+  text-align:center!important;
+}
+.landing-site-header+.ri-hero.ri-hero-dynamic .hero-tag{margin-inline:auto}
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-copy h2,
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-copy p{
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-copy p{max-width:760px}
+.landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-dots{
+  justify-content:center;
+  margin:20px auto 0;
+}
+@media(max-width:600px){
+  .landing-site-header+.ri-hero.ri-hero-dynamic,
+  .landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-content{min-height:380px!important}
+  .landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-content{padding:30px 16px!important}
+  .landing-site-header+.ri-hero.ri-hero-dynamic .ri-hero-copy h2{
+    font-size:clamp(2rem,8vw,3rem)!important;
+    line-height:1.08!important;
+  }
+}

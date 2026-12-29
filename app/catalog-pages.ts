@@ -16,7 +16,7 @@ function jsonLd(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
-function renderDocument(title: string, description: string, content: string, structuredData: unknown): string {
+function renderDocument(title: string, description: string, content: string, structuredData: unknown, stylesheet?: string): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -25,6 +25,7 @@ function renderDocument(title: string, description: string, content: string, str
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <link rel="stylesheet" href="/css/seo-catalog.css">
+  ${stylesheet ? `<link rel="stylesheet" href="${escapeHtml(stylesheet)}">` : ""}
   <script type="application/ld+json">${jsonLd(structuredData)}</script>
 </head>
 <body>
@@ -114,12 +115,22 @@ function renderPatentCatalogList(): string {
     url: `https://rmrdc-cas.com.ng/patents/${patent.sn}.html`,
     description: patent.relevance
   }));
-  const cards = pilotData.patentCatalog.map(patent => `
-    <article class="seo-catalog-card" data-catalog-entry>
-      <p class="seo-catalog-kicker">${escapeHtml(patent.sector)}</p>
-      <h2><a href="/patents/${patent.sn}.html">${escapeHtml(patent.title)}</a></h2>
-      <dl><div><dt>Patent number</dt><dd>${escapeHtml(patent.patent)}</dd></div></dl>
-      <p>${escapeHtml(patent.relevance)}</p>
+  const cards = pilotData.patentCatalog.map((patent, index) => `
+    <article class="pilot-deal-card patent-catalog-card" data-catalog-entry${index >= 6 ? " hidden" : ""}>
+      <div class="pilot-image-frame pilot-deal-image is-image-fallback">
+        <div class="pilot-image-fallback" aria-hidden="true">
+          <span>RMRDC PATENT</span>
+          <b>${escapeHtml(patent.patent)}</b>
+        </div>
+        <span class="pilot-patent-badge">${escapeHtml(patent.patent)}</span>
+      </div>
+      <div class="pilot-deal-body patent-catalog-body">
+        <span class="pilot-sector-tag">${escapeHtml(patent.sector)}</span>
+        <h3><a href="/patents/${patent.sn}.html">${escapeHtml(patent.title)}</a></h3>
+        <p class="pilot-deal-location">Serial No. ${escapeHtml(patent.sn)} · RMRDC Patent</p>
+        <p class="patent-card-summary">${escapeHtml(patent.relevance)}</p>
+        <a class="pilot-view-deal" href="/patents/${patent.sn}.html">View Patent Details <span aria-hidden="true">→</span></a>
+      </div>
     </article>`).join("");
   const description = "Search RMRDC patent records by title, patent number, sector and industrial relevance.";
   const content = `<main class="seo-catalog-main">
@@ -130,12 +141,17 @@ function renderPatentCatalogList(): string {
       <label for="catalogSearch">Search the patent catalogue</label>
       <input id="catalogSearch" type="search" data-catalog-search placeholder="Search title, patent number, sector or relevance">
     </form>
-    <p class="seo-catalog-count" aria-live="polite"></p>
-    <section class="seo-catalog-grid" aria-label="RMRDC patents">${cards}</section>
+    <p class="seo-catalog-count" aria-live="polite">${Math.min(6, pilotData.patentCatalog.length)} of ${pilotData.patentCatalog.length} patents</p>
+    <section class="seo-catalog-grid pilot-deal-grid" aria-label="RMRDC patents">${cards}</section>
     <p class="seo-catalog-empty" hidden>No patents match your search.</p>
+    <nav class="seo-catalog-pagination" aria-label="Patent catalogue pages">
+      <button id="catalogPrevious" type="button" aria-label="Previous page" disabled>← Previous</button>
+      <p id="catalogPageStatus" aria-live="polite">Page 1 of ${Math.ceil(pilotData.patentCatalog.length / 6)} · Showing 1–6 of ${pilotData.patentCatalog.length} patents</p>
+      <button id="catalogNext" type="button" aria-label="Next page">Next →</button>
+    </nav>
   </main>`;
   return renderDocument("RMRDC Patent and Technology Catalogue", description, content,
-    listSchema("RMRDC Patent and Technology Catalogue", description, items));
+    listSchema("RMRDC Patent and Technology Catalogue", description, items), "/css/pilot-plants.css");
 }
 
 function renderPilotPlantDetail(id: string): string | null {

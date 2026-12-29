@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css"/>
-  <link rel="stylesheet" href="css/intelligence.css"/>
+  <link rel="stylesheet" href="css/intelligence.css?v=home-hero-centered"/>
   <link rel="stylesheet" href="css/pilot-plants.css"/>
   <link rel="stylesheet" href="portal.css?v=30"/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/scroll-reveal.css">
 </head>
 <body>
-<header class="site-header">
+<header class="site-header landing-site-header">
   <div class="container nav-row">
     <div class="brand-wrap">
       <img class="brand-logo" src="assets/rmrdc-logo.png" alt="RMRDC logo"/>
@@ -59,10 +59,6 @@
       <span class="hero-tag" data-hero-kicker>USER DASHBOARD</span>
       <h2 data-hero-title>Manage your <span>RMRDC reading.</span></h2>
       <p data-hero-text>Save publications, revisit reading history and receive research alerts.</p>
-      <div class="hero-buttons">
-        <a class="btn btn-primary" href="login.html?role=library_user" data-hero-portal-link>Sign in to User Dashboard</a>
-        <a class="btn btn-outline-light" href="#featured-knowledge">Browse research</a>
-      </div>
       <div class="ri-hero-dots" aria-label="Hero slides"></div>
     </div>
   </div>
@@ -132,20 +128,8 @@
     <div class="pilot-deal-grid" id="pilotDealGrid"></div>
     <p class="pilot-empty-state" id="pilotNoResults" hidden>No pilot opportunities match these filters.</p>
     <div class="pilot-catalog-toggle-row">
-      <button class="btn btn-primary" type="button" id="togglePatentCatalog" aria-expanded="false" aria-controls="patentCatalogContent">Explore More (40+ RMRDC Patents)</button>
+      <a class="btn btn-primary" href="/patent-catalog.html">Explore More (40+ RMRDC Patents) <span aria-hidden="true">→</span></a>
     </div>
-    <section class="pilot-patent-catalog" id="patentCatalogContent" aria-label="RMRDC patent catalog" hidden>
-      <div class="pilot-section-heading">
-        <div><p class="section-tag">Technology Portfolio</p><h3>RMRDC Patent Catalog</h3></div>
-        <p id="patentResultsCount" class="pilot-results-count" aria-live="polite"></p>
-      </div>
-      <div class="pilot-patent-filters">
-        <label for="patentSearch">Search patents<input id="patentSearch" type="search" placeholder="Patent number, title or relevance"/></label>
-        <label for="patentSectorFilter">Sector<select id="patentSectorFilter"><option value="">All sectors</option></select></label>
-      </div>
-      <div class="pilot-patent-grid" id="patentCatalogGrid"></div>
-      <p class="pilot-empty-state" id="patentNoResults" hidden>No patents match these filters.</p>
-    </section>
   </div>
 </section>
 
@@ -194,14 +178,7 @@
 <section class="popular-covers-section" id="featured-knowledge">
   <div class="container">
     <div class="popular-head">
-      <div><p class="section-tag">RMRDC Knowledge Base</p><h2>Featured Research &amp; Knowledge</h2></div>
-      <div class="knowledge-base-actions">
-        <div class="knowledge-base-kpi" aria-label="Publication count in the RMRDC Knowledge Base">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2"/></svg>
-          <div><strong id="knowledgeBasePublicationCount" aria-live="polite">—</strong><span>Publications in Knowledge Base</span></div>
-        </div>
-        <a class="btn btn-secondary" href="#full-knowledge-base">Explore the full RMRDC Knowledge Base →</a>
-      </div>
+      <div class="knowledge-featured-heading"><h2>New Arrivals RMRDC Knowledge Base</h2></div>
     </div>
     <div class="popular-cover-marquee"><div class="popular-cover-viewport"><div id="popularCoverTrack" class="popular-cover-track"><div class="popular-loading">Loading research outputs...</div></div></div></div>
   </div>
@@ -210,7 +187,7 @@
 <section class="popular-covers-section full-knowledge-base" id="full-knowledge-base">
   <div class="container">
     <div class="popular-head">
-      <div><p class="section-tag">Knowledge collection</p><h2>Research &amp; Knowledge</h2></div>
+      <div class="knowledge-collection-heading"><p class="section-tag">Knowledge collection</p><h2>Research &amp; Knowledge</h2></div>
       <a class="btn btn-secondary" href="#featured-knowledge">Back to featured knowledge ↑</a>
     </div>
     <div class="library-area-grid" aria-label="Research area groups">

@@ -56,6 +56,10 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
     title: "Commercial Pilot Plants | RMRDC",
     description: "Explore RMRDC commercial pilot plants, their technology sectors, patent references and Nigerian locations."
   },
+  "/pilot-deal.html": {
+    title: "RMRDC Pilot Deal & Data Room",
+    description: "Review public details for an RMRDC pilot opportunity and request authorized access to its investor data room."
+  },
   "/patent-catalog.html": {
     title: "RMRDC Patent and Technology Catalogue",
     description: "Search RMRDC patent records by title, patent number, sector and industrial relevance."

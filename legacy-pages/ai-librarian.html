@@ -25,14 +25,10 @@
     </div>
     <form id="aiChatForm" class="chat-form">
       <div class="ai-chat-controls">
-        <button id="aiAttachPdfBtn" class="ai-attach-btn" type="button" aria-controls="aiPdfInput">Attach PDF</button>
-        <input id="aiPdfInput" class="ai-pdf-file-input" type="file" accept=".pdf,application/pdf" hidden/>
         <textarea id="aiChatInput" rows="3" maxlength="2000" placeholder="Ask about cassava processing, a publication, technology or industrial application..." required aria-label="Your question"></textarea>
         <button class="btn btn-primary" type="submit">Ask AI Librarian</button>
       </div>
       <details class="ai-chat-filters"><summary>Filter RMRDC sources (optional)</summary><div class="ai-chat-filter-fields"><label for="aiOutputTypeFilter">Output type<input id="aiOutputTypeFilter" type="text" maxlength="120" placeholder="e.g. Research report"/></label><label for="aiYearFilter">Year<input id="aiYearFilter" type="number" min="1900" max="2100" placeholder="e.g. 2024"/></label></div></details>
-      <div id="aiPdfStatus" class="ai-pdf-status" role="status" aria-live="polite"></div>
-      <p class="ai-pdf-expiry">Uploaded PDFs are automatically deleted after 48 hours.</p>
     </form>
     <p class="ai-chat-disclaimer">No account or sign-in required. Answers use available RMRDC publication records when the AI service is configured.</p>
   </div>

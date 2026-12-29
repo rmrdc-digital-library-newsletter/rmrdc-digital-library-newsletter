@@ -1,6 +1,7 @@
 (function () {
   const MAX_PDF_SIZE = 100 * 1024 * 1024;
   const GEMINI_FILE_NAME = /^fileSearchStores\/[^/]+\/documents\/[^/]+$/;
+  const indexedDocumentsByFile = new WeakMap();
 
   async function accessToken() {
     const { data: { session }, error } = await window.db.auth.getSession();
@@ -31,6 +32,7 @@
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
+        publicationId: metadata.publicationId,
         title: metadata.title,
         size: file.size,
         mimeType: file.type,
@@ -65,6 +67,84 @@
     return documentName;
   }
 
+  async function extractAdminPdf(file, isPublic) {
+    if (file.type !== 'application/pdf' || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > 4 * 1024 * 1024) {
+      throw new Error('Choose a PDF file no larger than 4 MB.');
+    }
+    if (typeof isPublic !== 'boolean') throw new Error('Confirm whether this PDF is approved for public release.');
+
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    formData.append('is_public', String(isPublic));
+    const token = await accessToken();
+    const result = await fetch('/.netlify/functions/admin-extract-pdf', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData
+    });
+    const body = await jsonResponse(result);
+    if (!result.ok) throw new Error(body.error || 'Could not extract this PDF.');
+    if (!body.fields || typeof body.fields !== 'object') throw new Error('Gemini returned an invalid PDF extraction.');
+    if (body.fileSearchDocumentName) indexedDocumentsByFile.set(file, body.fileSearchDocumentName);
+    return body.fields;
+  }
+
+  async function uploadTemporaryDocument(file, metadata = {}) {
+    if (file.type !== 'application/pdf' || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_PDF_SIZE) {
+      throw new Error('Choose a PDF file no larger than 100 MB.');
+    }
+    if (metadata.publicVisibility !== true || Number(metadata.price || 0) > 0) {
+      throw new Error('Only explicitly approved, free public documents may be sent to Gemini.');
+    }
+
+    const token = await accessToken();
+    const sessionResponse = await fetch('/.netlify/functions/start-admin-gemini-file-upload', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        title: metadata.title || file.name,
+        size: file.size,
+        mimeType: file.type,
+        publicVisibility: metadata.publicVisibility,
+        price: Number(metadata.price || 0)
+      })
+    });
+    const session = await jsonResponse(sessionResponse);
+    if (!sessionResponse.ok) throw new Error(session.error || 'Could not start temporary Gemini file staging.');
+    if (!session.uploadUrl) throw new Error('Gemini did not return a temporary upload URL.');
+
+    const uploadResponse = await fetch(session.uploadUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type,
+        'X-Goog-Upload-Offset': '0',
+        'X-Goog-Upload-Command': 'upload, finalize'
+      },
+      body: file
+    });
+    const result = await jsonResponse(uploadResponse);
+    if (!uploadResponse.ok) throw new Error(result.error || 'Gemini could not stage this PDF.');
+    const stagedFile = result.file || result;
+    let fileUrl;
+    try {
+      fileUrl = new URL(stagedFile.uri);
+    } catch {
+      throw new Error('Gemini did not return a valid temporary file URI.');
+    }
+    if (
+      fileUrl.protocol !== 'https:' ||
+      fileUrl.hostname !== 'generativelanguage.googleapis.com' ||
+      !/^\/v1beta\/files\/[A-Za-z0-9_-]+$/.test(fileUrl.pathname) ||
+      stagedFile.mimeType !== 'application/pdf'
+    ) {
+      throw new Error('Gemini returned an invalid temporary file resource.');
+    }
+    return { fileUri: stagedFile.uri, mimeType: stagedFile.mimeType };
+  }
+
   async function deleteDocument(geminiDocumentName) {
     const token = await accessToken();
     const result = await fetch('/.netlify/functions/delete-admin-gemini-doc', {
@@ -80,7 +160,15 @@
   }
 
   async function syncPublication(publication, file) {
-    const nextDocumentName = await upload(file, {
+    if (
+      publication?.is_paid !== false ||
+      publication?.storage_type !== 'public' ||
+      publication?.publication_format !== 'pdf'
+    ) {
+      throw new Error('Only free, public PDF publications can be sent to Gemini.');
+    }
+    const nextDocumentName = indexedDocumentsByFile.get(file) || await upload(file, {
+      publicationId: publication.id,
       title: publication.title,
       outputType: publication.type,
       year: publication.year
@@ -97,6 +185,7 @@
       }
       throw error;
     }
+    indexedDocumentsByFile.delete(file);
 
     let warning = '';
     if (publication.gemini_document_name && publication.gemini_document_name !== nextDocumentName) {
@@ -147,7 +236,9 @@
   window.RMRDCAdminGemini = Object.freeze({
     deleteDocument,
     downloadPublication,
+    extractAdminPdf,
     syncPublication,
+    uploadTemporaryDocument,
     upload
   });
 })();

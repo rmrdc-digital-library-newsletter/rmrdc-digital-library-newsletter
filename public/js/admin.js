@@ -521,10 +521,10 @@ async function loadRecentPublications() {
           <a class="icon-action" href="../viewer.html?id=${pub.id}" title="Open">↗</a>
           <a class="icon-action" href="edit-publication.html?id=${pub.id}" title="Edit">✎</a>
           <button class="icon-action" type="button" data-index-publication="${pub.id}" title="${retryLabel}" ${state === 'processing' ? 'disabled' : ''}>↻</button>
-          ${pub.publication_format === 'pdf' && (pub.pdf_url || pub.pdf_path)
+          ${pub.publication_format === 'pdf' && pub.is_paid === false && pub.storage_type === 'public' && (pub.pdf_url || pub.pdf_path)
             ? `<button class="icon-action" type="button" data-gemini-publication="${pub.id}" title="${pub.gemini_document_name ? 'Retry permanent Gemini File Search sync' : 'Index PDF in permanent Gemini File Search'}">${pub.gemini_document_name ? 'G↻' : 'G+'}</button>`
             : pub.gemini_document_name
-              ? `<button class="icon-action" type="button" data-gemini-delete="${pub.id}" title="Remove stale Gemini File Search document">G×</button>`
+              ? `<button class="icon-action" type="button" data-gemini-delete="${pub.id}" title="Remove Gemini document excluded by the current public-access rules">G×</button>`
               : ''}
           <button class="icon-action" type="button" data-delete-publication="${pub.id}" title="Delete publication">×</button>
         </td>
@@ -1820,8 +1820,23 @@ const publicationProfileFields = {
   research_areas: 'researchAreas'
 };
 
-async function generatePublicationProfile(sourceText, metadata = {}) {
+async function generatePublicationProfile(sourceText, metadata = {}, file = null) {
   if (!window.db) throw new Error('The AI profile service is temporarily unavailable.');
+  if (metadata.public_visibility !== true || Number(metadata.price || 0) > 0) {
+    throw new Error('AI processing is limited to explicitly approved public documents. Paid or private content is excluded.');
+  }
+  if (file) {
+    const extracted = await window.RMRDCAdminGemini.extractAdminPdf(file, true);
+    renderAdminPdfRoleSummaries(extracted);
+    return {
+      title: extracted.title,
+      abstract: extracted.academic_abstract,
+      keywords: extracted.sector ? [extracted.sector] : [],
+      research_areas: extracted.sector ? [extracted.sector] : [],
+      key_takeaways: [],
+      key_findings: ''
+    };
+  }
   const { data, error } = await window.db.functions.invoke('generate-publication-profile', {
     body: {
       source_text: String(sourceText || '').slice(0, 50000),
@@ -1839,6 +1854,36 @@ async function generatePublicationProfile(sourceText, metadata = {}) {
   }
   if (!data?.profile) throw new Error('The AI service could not create a publication profile. Please try again later.');
   return data.profile;
+}
+
+function renderAdminPdfRoleSummaries(fields) {
+  const container = document.getElementById('adminPdfRoleSummaries');
+  if (!container) return;
+  const rows = [
+    ['Sector', fields.sector],
+    ['CapEx range', fields.capex_range],
+    ['Feedstock state', fields.feedstock_state],
+    ['Deal structure', fields.deal_structure],
+    ['Academic abstract', fields.academic_abstract],
+    ['Investor brief', fields.investor_brief],
+    ['Fabricator notes', fields.fabricator_notes]
+  ].filter(([, value]) => typeof value === 'string' && value.trim());
+  container.replaceChildren();
+  if (!rows.length) {
+    container.classList.add('hidden');
+    return;
+  }
+  const heading = document.createElement('strong');
+  heading.textContent = 'AI-generated role summaries — verify against the PDF before saving.';
+  container.append(heading);
+  rows.forEach(([label, value]) => {
+    const paragraph = document.createElement('p');
+    const field = document.createElement('strong');
+    field.textContent = `${label}: `;
+    paragraph.append(field, document.createTextNode(value));
+    container.append(paragraph);
+  });
+  container.classList.remove('hidden');
 }
 
 function getPublicationSummaryMetadata() {
@@ -1869,10 +1914,18 @@ function getPublicationSummaryMetadata() {
     recommended_for: 'recommendedFor',
     research_areas: 'researchAreas'
   };
-  return Object.fromEntries(Object.entries(fields).map(([key, id]) => [
+  const metadata = Object.fromEntries(Object.entries(fields).map(([key, id]) => [
     key,
     document.getElementById(id)?.value.trim() || ''
   ]));
+  metadata.public_visibility = document.getElementById('publicAiProcessing')?.checked === true;
+  metadata.price = Number(document.getElementById('price')?.value || 0);
+  return metadata;
+}
+
+function publicAiProcessingAllowed() {
+  const price = Number(document.getElementById('price')?.value || 0);
+  return document.getElementById('publicAiProcessing')?.checked === true && Number.isFinite(price) && price <= 0;
 }
 
 async function generatePublicationSummary(replaceAll = false) {
@@ -1880,6 +1933,10 @@ async function generatePublicationSummary(replaceAll = false) {
   const replaceButton = document.getElementById('replacePublicationSummaryBtn');
   const status = document.getElementById('generatePublicationSummaryStatus');
   if (button?.disabled || replaceButton?.disabled) return;
+  if (!publicAiProcessingAllowed()) {
+    setNotice(status, 'Gemini processing requires explicit public-release approval and a zero price. Private or paid content is never sent.', true);
+    return;
+  }
   if (replaceAll && !window.confirm('Replace the current Abstract and Key findings / evidence with generated text?')) return;
 
   const existingSummary = ['abstract', 'keyFindings'].some(id => document.getElementById(id)?.value.trim());
@@ -1895,11 +1952,12 @@ async function generatePublicationSummary(replaceAll = false) {
     const mode = typeof getPublicationMode === 'function' ? getPublicationMode() : 'pdf';
     let sourceText = '';
     let extractionNote = '';
+    let sourceFile = null;
     if (mode === 'pdf') {
-      const file = document.getElementById('pdf')?.files?.[0];
-      if (file) {
+      sourceFile = document.getElementById('pdf')?.files?.[0] || null;
+      if (sourceFile) {
         try {
-          sourceText = await extractPdfTextAuto(file);
+          sourceText = await extractPdfTextAuto(sourceFile);
         } catch (error) {
           console.warn('PDF text extraction failed; using publication metadata:', error);
           extractionNote = 'PDF text could not be extracted; using entered metadata only. ';
@@ -1911,7 +1969,7 @@ async function generatePublicationSummary(replaceAll = false) {
     }
 
     const metadata = getPublicationSummaryMetadata();
-    const profile = await generatePublicationProfile(sourceText, metadata);
+    const profile = await generatePublicationProfile(sourceText, metadata, sourceFile);
     const abstract = String(profile.abstract || '').trim();
     const takeaways = Array.isArray(profile.key_takeaways)
       ? profile.key_takeaways.map(item => String(item || '').trim()).filter(Boolean).slice(0, 5)
@@ -1960,6 +2018,7 @@ async function autoFillPublicationDetails() {
 
     setAutoFillNotice('Reading file and extracting details...');
     let extracted;
+    let sourceFile = null;
     const existingFields = new Set(Object.values(publicationProfileFields)
       .filter(id => document.getElementById(id)?.value.trim()));
 
@@ -1969,6 +2028,7 @@ async function autoFillPublicationDetails() {
       extracted = await extractHtmlTextAuto(files, entry);
     } else {
       const file = document.getElementById('pdf')?.files?.[0];
+      sourceFile = file || null;
       const text = await extractPdfTextAuto(file);
       if (!text.trim()) {
         setAutoField('title', titleFromFile(file.name));
@@ -1979,14 +2039,20 @@ async function autoFillPublicationDetails() {
     }
 
     applyAutoFill(extracted);
+    if (!publicAiProcessingAllowed()) {
+      setAutoFillNotice('Bibliographic fields were read locally. AI profile generation was skipped; select the public-release checkbox only if the document is approved for public Gemini processing.', true);
+      return;
+    }
     setAutoFillNotice('Generating an evidence-grounded abstract and research profile...');
     const profile = await generatePublicationProfile(extracted.text, {
       title: document.getElementById('title')?.value.trim(),
       authors: document.getElementById('authors')?.value.trim(),
       year: document.getElementById('year')?.value,
       type: document.getElementById('type')?.value,
-      filename: extracted.filename
-    });
+      filename: extracted.filename,
+      public_visibility: true,
+      price: Number(document.getElementById('price')?.value || 0)
+    }, sourceFile);
 
     let populated = 0;
     for (const [profileKey, fieldId] of Object.entries(publicationProfileFields)) {
@@ -2190,16 +2256,20 @@ publicationForm?.addEventListener('submit', async (e) => {
     recordCreated = true;
 
     if (mode === 'pdf' && pdfFile && publication?.id) {
-      setNotice(uploadMessage, 'Indexing for AI Librarian...');
-      try {
-        await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
-      } catch (geminiError) {
-        geminiIndexFailed = true;
-        console.error('Publication saved, but Gemini File Search indexing failed:', geminiError);
+      if (!isPaid && publication.storage_type === 'public') {
+        setNotice(uploadMessage, 'Indexing public PDF for AI Librarian...');
+        try {
+          await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
+        } catch (geminiError) {
+          geminiIndexFailed = true;
+          console.error('Publication saved, but Gemini File Search indexing failed:', geminiError);
+        }
+      } else {
+        setNotice(uploadMessage, 'Paid or private publication is excluded from Gemini File Search.');
       }
     }
 
-    if (publication?.id && mode !== 'library') {
+    if (publication?.id && mode !== 'library' && !isPaid && publication.storage_type === 'public') {
       setNotice(uploadMessage, 'Indexing for AI Librarian...');
       try {
         const indexResult = await indexOnePublication(publication.id);

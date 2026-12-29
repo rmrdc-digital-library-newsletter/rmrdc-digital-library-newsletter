@@ -6,6 +6,7 @@ const net = require('node:net');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
 
 const root = path.resolve(__dirname, '..');
 const authScript = fs.readFileSync(path.join(root, 'public', 'js', 'user-auth.js'), 'utf8');
@@ -28,6 +29,7 @@ const viewerScript = fs.readFileSync(path.join(root, 'public', 'js', 'viewer.js'
 const kpisScript = fs.readFileSync(path.join(root, 'js', 'kpis.js'), 'utf8');
 const startPdfUpload = require(path.join(root, 'netlify', 'functions', 'start-pdf-upload.js'));
 const startAdminGeminiUpload = require(path.join(root, 'netlify', 'functions', 'start-admin-gemini-upload.js'));
+const startAdminGeminiFileUpload = require(path.join(root, 'netlify', 'functions', 'start-admin-gemini-file-upload.js'));
 const deleteAdminGeminiDocument = require(path.join(root, 'netlify', 'functions', 'delete-admin-gemini-doc.js'));
 const platformAuthScripts = [
   path.join(root, 'js', 'platform-auth.js'),
@@ -295,8 +297,8 @@ test('landing page links directly to the selected portal login pages', async () 
     assert.match(html, new RegExp(`data-portal-icon="${icon}"`));
   }
   assert.match(html, /class="service-float-card c5" href="raw-materials\/index\.html"/);
-  assert.match(html, /id="knowledgeBasePublicationCount"/);
-  assert.match(html, /id="knowledgeBasePublicationCount"[^>]*aria-live="polite"/);
+  assert.match(html, /New Arrivals RMRDC Knowledge Base/);
+  assert.doesNotMatch(html, /Featured Research &amp; Knowledge|Publications in Knowledge Base|Explore the full RMRDC Knowledge Base/);
   for (const portal of [
     'login.html?role=library_user',
     'login.html?role=researcher',
@@ -454,12 +456,94 @@ test('SEO metadata, structured data, sitemap, and catalogue pages are available'
   const catalog = await catalogResponse.text();
   assert.match(catalog, /Patent and Technology Catalogue/);
   assert.match(catalog, /TechArticle|CollectionPage/);
+  assert.match(catalog, /class="seo-catalog-grid pilot-deal-grid" aria-label="RMRDC patents"/);
+  assert.equal((catalog.match(/class="pilot-deal-card patent-catalog-card" data-catalog-entry/g) || []).length, 40);
+  assert.match(catalog, /class="pilot-image-frame pilot-deal-image is-image-fallback"/);
+  assert.match(catalog, /href="\/css\/pilot-plants\.css"/);
+  assert.equal((catalog.match(/data-catalog-entry(?! hidden)/g) || []).length, 6);
+  assert.equal((catalog.match(/data-catalog-entry hidden/g) || []).length, 34);
+  assert.match(catalog, /id="catalogPrevious" type="button" aria-label="Previous page" disabled/);
+  assert.match(catalog, /id="catalogNext" type="button" aria-label="Next page"/);
 
   const imageResponse = await fetch(new URL('/assets/og-image.png', baseUrl));
   assert.equal(imageResponse.status, 200);
   const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
   assert.equal(imageBytes.readUInt32BE(16), 1200);
   assert.equal(imageBytes.readUInt32BE(20), 630);
+});
+
+test('patent catalogue paginates six cards and resets to the first page when searched', () => {
+  const searchScript = fs.readFileSync(path.join(root, 'public', 'js', 'catalog-search.js'), 'utf8');
+  class MockHTMLInputElement {
+    constructor() {
+      this.value = '';
+      this.listeners = {};
+    }
+
+    addEventListener(type, listener) {
+      this.listeners[type] = listener;
+    }
+  }
+  const makeButton = () => ({
+    disabled: false,
+    listeners: {},
+    addEventListener(type, listener) {
+      this.listeners[type] = listener;
+    }
+  });
+  const searchInput = new MockHTMLInputElement();
+  const count = { textContent: '' };
+  const emptyState = { hidden: true };
+  const pagination = { hidden: false };
+  const pageStatus = { textContent: '' };
+  const previousButton = makeButton();
+  const nextButton = makeButton();
+  const cards = Array.from({ length: 40 }, (_, index) => ({
+    textContent: `Patent ${index + 1}`,
+    hidden: index >= 6
+  }));
+  const elements = new Map([
+    ['[data-catalog-search]', searchInput],
+    ['.seo-catalog-count', count],
+    ['.seo-catalog-empty', emptyState],
+    ['.seo-catalog-pagination', pagination],
+    ['#catalogPageStatus', pageStatus],
+    ['#catalogPrevious', previousButton],
+    ['#catalogNext', nextButton]
+  ]);
+  const document = {
+    querySelector(selector) {
+      return elements.get(selector) || null;
+    },
+    querySelectorAll(selector) {
+      return selector === '[data-catalog-entry]' ? cards : [];
+    }
+  };
+  const window = { location: { search: '' } };
+  vm.runInNewContext(searchScript, { document, window, HTMLInputElement: MockHTMLInputElement, URLSearchParams });
+
+  const visibleCards = () => cards.filter(card => !card.hidden);
+  assert.equal(visibleCards().length, 6);
+  assert.equal(count.textContent, '6 of 40 patents');
+  assert.equal(previousButton.disabled, true);
+  assert.equal(nextButton.disabled, false);
+
+  nextButton.listeners.click();
+  assert.deepEqual(visibleCards().map(card => card.textContent), cards.slice(6, 12).map(card => card.textContent));
+  previousButton.listeners.click();
+  assert.deepEqual(visibleCards().map(card => card.textContent), cards.slice(0, 6).map(card => card.textContent));
+
+  for (let page = 0; page < 6; page += 1) nextButton.listeners.click();
+  assert.equal(visibleCards().length, 4);
+  assert.equal(pageStatus.textContent, 'Page 7 of 7 · Showing 37–40 of 40 patents');
+  assert.equal(nextButton.disabled, true);
+
+  searchInput.value = 'Patent 40';
+  searchInput.listeners.input();
+  assert.deepEqual(visibleCards().map(card => card.textContent), ['Patent 40']);
+  assert.equal(pagination.hidden, true);
+  assert.equal(previousButton.disabled, true);
+  assert.equal(nextButton.disabled, true);
 });
 
 test('GA4 activates with its configured ID and emits only allowlisted event names', () => {
@@ -540,13 +624,15 @@ test('homepage replaces the promotional pipeline with a sliding Nigeria clock', 
   assert.match(appScript, /setInterval\(updateHomeClock, 1000\)/);
 });
 
-test('homepage pilot features serve the approved updates, deals, and patent catalog', async () => {
+test('homepage links to the standalone patent catalog', async () => {
   const response = await fetch(new URL('/', baseUrl));
   assert.equal(response.status, 200);
   const html = await response.text();
-  for (const id of ['rd-pilot-updates', 'pilot-directory', 'togglePatentCatalog', 'pilotDrawerBackdrop', 'pilotAlertsBackdrop']) {
+  for (const id of ['rd-pilot-updates', 'pilot-directory', 'pilotDrawerBackdrop', 'pilotAlertsBackdrop']) {
     assert.ok(html.includes(`id="${id}"`), `homepage should include ${id}`);
   }
+  assert.match(html, /href="\/patent-catalog\.html">Explore More \(40\+ RMRDC Patents\)/);
+  assert.doesNotMatch(html, /id="patentCatalogContent"|id="patentCatalogGrid"|id="togglePatentCatalog"/);
 
   const dataResponse = await fetch(new URL('/api/rmrdc-pilot-data', baseUrl));
   assert.equal(dataResponse.status, 200);
@@ -565,10 +651,11 @@ test('homepage pilot features serve the approved updates, deals, and patent cata
   assert.equal(scriptResponse.status, 200);
   const script = await scriptResponse.text();
   assert.match(script, /fetch\("\/api\/rmrdc-pilot-data"/);
-  assert.match(script, /dataResponse\.patentCatalog\.length !== 40/);
+  assert.doesNotMatch(script, /renderPatents|togglePatentCatalog|patentCatalogGrid/);
   assert.match(script, /pilot-update-sector.*escapeHtml\(deal\?\.sector/);
   assert.match(script, /Update: \$\{escapeHtml\(item\.badge\)\}/);
-  assert.match(script, /target\.hasAttribute\("data-open-deal"\)\) \{\s*openDrawer\(target\.dataset\.openDeal\)/);
+  assert.match(script, /target\.hasAttribute\("data-open-deal"\)\s*&&\s*!target\.matches\("a\.pilot-view-deal"\)/);
+  assert.match(script, /href="\/pilot-deal\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}"/);
   assert.match(script, /target\.hasAttribute\("data-open-alerts"\)\) \{\s*openAlerts\(\)/);
   assert.match(html, /data-open-alerts[^>]*>Unlock Data Room/);
   assert.match(html, /data-open-alerts>Sign In for Alerts/);
@@ -588,6 +675,16 @@ test('homepage pilot features serve the approved updates, deals, and patent cata
   assert.match(pilotStyles, /prefers-reduced-motion:reduce[\s\S]*pilot-update-feature\.is-entering/);
   assert.equal(fs.readFileSync(path.join(root, 'js', 'pilot-plants.js'), 'utf8'), script);
   assert.equal(fs.readFileSync(path.join(root, 'public', 'css', 'pilot-plants.css'), 'utf8'), pilotStyles);
+  const dealPageResponse = await fetch(new URL('/pilot-deal.html?deal=kaolin-01', baseUrl));
+  assert.equal(dealPageResponse.status, 200);
+  const dealPage = await dealPageResponse.text();
+  assert.match(dealPage, /id="pilotDealContent"/);
+  const dealPageScriptResponse = await fetch(new URL('/js/pilot-deal.js', baseUrl));
+  assert.equal(dealPageScriptResponse.status, 200);
+  const dealPageScript = await dealPageScriptResponse.text();
+  assert.match(dealPageScript, /data\.pilotDeals\.find\(item => item\.id === dealId\)/);
+  assert.match(dealPageScript, /Restricted diligence files are not displayed here/);
+  assert.match(dealPageScript, /Investor data room/);
   const publicHero = fs.readFileSync(path.join(root, 'public', 'js', 'landing-hero.js'), 'utf8');
   assert.match(publicHero, /portal:'Raw Material Profiles'[^}]+href:'raw-materials\/index\.html'/);
   const publicPilotScript = fs.readFileSync(path.join(root, 'public', 'js', 'pilot-plants.js'), 'utf8');
@@ -600,7 +697,7 @@ test('homepage pilot features serve the approved updates, deals, and patent cata
   for (const filename of ['index.html', path.join('legacy-pages', 'index.html')]) {
     const homepage = fs.readFileSync(path.join(root, filename), 'utf8');
     const visualOrder = [
-      'class="site-header"',
+      'class="site-header landing-site-header"',
       'class="ri-hero',
       'id="portals"',
       'id="rd-pilot-updates"',
@@ -624,6 +721,13 @@ test('homepage pilot features serve the approved updates, deals, and patent cata
 });
 
 test('landing hero transitions explain and link to each portal', async () => {
+  const homepageResponse = await fetch(new URL('/', baseUrl));
+  assert.equal(homepageResponse.status, 200);
+  const homepage = await homepageResponse.text();
+  const heroMarkup = homepage.match(/<section class="ri-hero[\s\S]*?<\/section>/)?.[0] || '';
+  assert.ok(heroMarkup, 'homepage should include the rotating hero');
+  assert.doesNotMatch(heroMarkup, /class="hero-buttons"|Sign in to User Dashboard|Browse research/);
+
   const response = await fetch(new URL('/js/landing-hero.js', baseUrl));
   assert.equal(response.status, 200);
   const heroScript = await response.text();
@@ -670,7 +774,7 @@ test('registration portal is inherited from the landing-page choice', async () =
   assert.match(html, /aria-controls="interestMenu" aria-expanded="false"/);
 });
 
-test('AI Librarian streams answers without sign-in and links recommendations to sources', async () => {
+test('AI Librarian uses the Netlify endpoint, keeps chat history, and lists File Search citations', async () => {
   const elements = new Map();
   const createElement = tagName => {
     const element = {
@@ -732,90 +836,21 @@ test('AI Librarian streams answers without sign-in and links recommendations to 
   const yearFilter = getElementById('aiYearFilter');
   questionInput.value = '  cassava processing  ';
   const savedChatHistory = new Map();
-  const invocations = [];
-  const uploadFile = new Blob(['%PDF-1.7\nRMRDC test attachment'], { type: 'application/pdf' });
-  Object.defineProperty(uploadFile, 'name', { value: 'my-research.pdf' });
-  const uploadCalls = [];
   const recommenderEvents = [];
-  const source = { publication_id: 'publication-1', title: 'Cassava Processing', page: 3 };
-  const relatedSource = { publication_id: 'publication-2', title: 'Cassava Value Addition', year: 2022 };
-  const groundingMetadata = {
-    groundingChunks: [{ retrievedContext: { title: 'RMRDC File Search Report', uri: 'https://example.org/report.pdf' } }]
-  };
-  const modelText = JSON.stringify({
-    answer: 'Cassava processing is covered in this record [S1].',
-    recommendations: ['Review the processing methods in the linked record [S1].']
-  });
+  const invocations = [];
+  const answer = 'Cassava processing is documented in the RMRDC File Search Store.';
+  const citations = [{ index: 1, title: 'RMRDC File Search Report', uri: 'https://example.org/report.pdf' }];
   const browserFetch = async (url, options) => {
-    if (url === 'https://test-project.supabase.co/functions/v1/ai-librarian') {
+    if (url === '/.netlify/functions/ai-librarian') {
       assert.equal(options.method, 'POST');
-      assert.equal(options.headers.apikey, 'test-anon-key');
-      assert.equal(options.headers.Authorization, 'Bearer test-anon-key');
-      if (options.body instanceof FormData) {
-        uploadCalls.push({ url, options });
-        assert.equal(options.body.get('action'), 'upload_temp_pdf');
-        const uploadedFile = options.body.get('file');
-        assert.equal(uploadedFile.name, uploadFile.name);
-        assert.equal(uploadedFile.type, 'application/pdf');
-        assert.equal(uploadedFile.size, uploadFile.size);
-        return {
-          ok: true,
-          status: 200,
-          async json() {
-            return {
-              fileUri: 'https://generativelanguage.googleapis.com/v1beta/files/pdf-123',
-              mimeType: 'application/pdf',
-              displayName: uploadFile.name
-            };
-          }
-        };
-      }
-
+      assert.equal(options.headers['Content-Type'], 'application/json');
+      assert.equal(options.headers.apikey, undefined);
+      assert.equal(options.headers.Authorization, undefined);
       invocations.push({ url, options });
-      const requestBody = JSON.parse(options.body);
-      if (invocations.length === 1) {
-        assert.deepEqual(requestBody, {
-          question: 'cassava processing',
-          tempFile: {
-            fileUri: 'https://generativelanguage.googleapis.com/v1beta/files/pdf-123',
-            displayName: uploadFile.name,
-            mimeType: 'application/pdf'
-          }
-        });
-      } else {
-        assert.deepEqual(requestBody, {
-          question: 'more research',
-          filters: { outputType: 'Research report', year: 2024 }
-        });
-      }
-
-      const fragments = [modelText.slice(0, 19), modelText.slice(19, 51), modelText.slice(51)];
-      const events = fragments.map((text, index) => {
-        const candidate = { content: { parts: [{ text }] } };
-        if (index === fragments.length - 1) candidate.groundingMetadata = groundingMetadata;
-        return new TextEncoder().encode(`data: ${JSON.stringify({ candidates: [candidate] })}\n\n`);
-      });
-      let nextEvent = 0;
       return {
         ok: true,
         status: 200,
-        headers: {
-          get(name) {
-            if (name.toLowerCase() === 'content-type') return 'text/event-stream';
-            if (name.toLowerCase() === 'x-rmrdc-sources') return encodeURIComponent(JSON.stringify([source, relatedSource]));
-            return null;
-          }
-        },
-        body: {
-          getReader() {
-            return {
-              async read() {
-                if (nextEvent >= events.length) return { done: true };
-                return { done: false, value: events[nextEvent++] };
-              }
-            };
-          }
-        }
+        async json() { return { answer, citations }; }
       };
     }
 
@@ -829,10 +864,6 @@ test('AI Librarian streams answers without sign-in and links recommendations to 
     }
   };
   const window = {
-    APP_CONFIG: {
-      SUPABASE_URL: 'https://test-project.supabase.co',
-      SUPABASE_ANON_KEY: 'test-anon-key'
-    },
     localStorage: {
       getItem(key) {
         return savedChatHistory.get(key) || null;
@@ -861,28 +892,18 @@ test('AI Librarian streams answers without sign-in and links recommendations to 
     location: { href: `${baseUrl}/ai-librarian.html` }
   };
 
-  const pdfInput = getElementById('aiPdfInput');
-  pdfInput.files = [uploadFile];
   vm.runInNewContext(aiAssistantScript, {
     document,
     window,
     URL,
-    TextDecoder: require('node:util').TextDecoder,
-    FormData,
     console,
     fetch: browserFetch
   });
-  pdfInput.handlers.change();
-  await new Promise(resolve => setTimeout(resolve, 0));
-
-  assert.equal(uploadCalls.length, 1);
-  assert.equal(getElementById('aiPdfStatus').className, 'ai-pdf-status is-ready');
-  const attachedPill = getElementById('aiPdfStatus').children.find(child => child.className === 'ai-pdf-file-pill');
-  assert.equal(attachedPill.children[0].textContent, uploadFile.name);
 
   await chatForm.handlers.submit({ preventDefault() {} });
 
-  assert.equal(invocations[0].url, 'https://test-project.supabase.co/functions/v1/ai-librarian');
+  assert.equal(invocations[0].url, '/.netlify/functions/ai-librarian');
+  assert.deepEqual(JSON.parse(invocations[0].options.body), { question: 'cassava processing' });
   assert.deepEqual(recommenderEvents[0], { question: 'cassava processing', eventType: 'ask_librarian' });
   const links = [];
   const visit = node => {
@@ -892,15 +913,11 @@ test('AI Librarian streams answers without sign-in and links recommendations to 
     }
   };
   visit(getElementById('chatMessages'));
-  assert.ok(links.some(link => link.textContent === '[S1]' && link.href.includes('publication-1#page/3')));
-  assert.ok(links.some(link => link.textContent.includes('Cassava Processing')));
-  assert.ok(links.some(link => link.textContent.includes('Cassava Value Addition') && link.href.includes('publication-2')));
   assert.ok(links.some(link => link.textContent === 'RMRDC File Search Report'));
-  assert.ok(links.filter(link => link.textContent === '[S1]').length >= 2, 'recommendation citations should link to their sources');
   const savedHistory = JSON.parse(savedChatHistory.get('rmrdc-ai-librarian-history-v1'));
   assert.equal(savedHistory.sessions[0].title, 'cassava processing');
-  assert.equal(savedHistory.sessions[0].messages[2].text, 'Cassava processing is covered in this record [S1].');
-  assert.equal(savedHistory.sessions[0].messages[2].sources[1].title, 'Cassava Value Addition');
+  assert.equal(savedHistory.sessions[0].messages[2].text, answer);
+  assert.equal(savedHistory.sessions[0].messages[2].groundingMetadata.groundingChunks[0].retrievedContext.title, 'RMRDC File Search Report');
 
   getElementById('aiNewChatBtn').handlers.click();
   assert.equal(getElementById('chatMessages').children.length, 1, 'starting a new chat clears only the active transcript');
@@ -915,10 +932,8 @@ test('AI Librarian streams answers without sign-in and links recommendations to 
     }
   };
   visitRestored(getElementById('chatMessages'));
-  assert.ok(restoredLinks.some(link => link.textContent.includes('Cassava Value Addition')), 'restoring a chat restores publication references');
+  assert.ok(restoredLinks.some(link => link.textContent === 'RMRDC File Search Report'), 'restoring a chat restores File Search citations');
 
-  const removeButton = attachedPill.children[1];
-  removeButton.handlers.click();
   questionInput.value = 'more research';
   outputTypeFilter.value = 'Research report';
   yearFilter.value = '2024';
@@ -990,13 +1005,16 @@ test('Netlify admin Gemini endpoints enforce staff roles and keep the API key se
   const originalEnv = {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     GEMINI_FILE_SEARCH_STORE_NAME: process.env.GEMINI_FILE_SEARCH_STORE_NAME,
+    RMRDC_STORE_ID: process.env.RMRDC_STORE_ID,
     SUPABASE_URL: process.env.SUPABASE_URL,
     SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY
   };
   const outboundRequests = [];
   let profileRole = 'admin';
+  let isPaidPublication = false;
   process.env.GEMINI_API_KEY = 'test-gemini-key';
   process.env.GEMINI_FILE_SEARCH_STORE_NAME = 'fileSearchStores/store-123';
+  process.env.RMRDC_STORE_ID = 'fileSearchStores/store-123';
   process.env.SUPABASE_URL = 'https://supabase.test';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
   global.fetch = async (url, options) => {
@@ -1013,6 +1031,24 @@ test('Netlify admin Gemini endpoints enforce staff roles and keep the API key se
         ok: true,
         status: 200,
         async json() { return [{ role: profileRole }]; }
+      };
+    }
+    if (String(url).includes('/rest/v1/publications?')) {
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return [{
+            id: '12345678-1234-1234-1234-123456789012',
+            title: 'RMRDC Research Report',
+            is_paid: isPaidPublication,
+            storage_type: isPaidPublication ? 'private' : 'public',
+            publication_format: 'pdf',
+            type: 'Research report',
+            year: 2024,
+            research_areas: ['Agriculture']
+          }];
+        }
       };
     }
     if (options.method === 'DELETE') {
@@ -1035,6 +1071,7 @@ test('Netlify admin Gemini endpoints enforce staff roles and keep the API key se
     httpMethod: 'POST',
     headers: { authorization: 'Bearer test-admin-token' },
     body: JSON.stringify({
+      publicationId: '12345678-1234-1234-1234-123456789012',
       title: 'RMRDC Research Report',
       size: 12_000,
       mimeType: 'application/pdf',
@@ -1066,11 +1103,53 @@ test('Netlify admin Gemini endpoints enforce staff roles and keep the API key se
     assert.deepEqual(JSON.parse(uploadRequest.options.body), {
       display_name: 'RMRDC Research Report',
       custom_metadata: [
+        { key: 'visibility', string_value: 'public' },
+        { key: 'sector', string_value: 'Agriculture' },
+        { key: 'doc_type', string_value: 'Research report' },
         { key: 'outputType', string_value: 'Research report' },
         { key: 'year', numeric_value: 2024 }
       ]
     });
     assert.doesNotMatch(startResult.body, /test-gemini-key/);
+
+    isPaidPublication = true;
+    const privatePublicationResult = await startAdminGeminiUpload.handler(event);
+    assert.equal(privatePublicationResult.statusCode, 403);
+    assert.equal(outboundRequests.filter(request => request.url.includes('uploadToFileSearchStore')).length, 1);
+    isPaidPublication = false;
+
+    const temporaryEvent = {
+      ...event,
+      body: JSON.stringify({
+        title: 'Public RMRDC Research Report',
+        size: 12_000,
+        mimeType: 'application/pdf',
+        publicVisibility: true,
+        price: 0
+      })
+    };
+    const temporaryResult = await startAdminGeminiFileUpload.handler(temporaryEvent);
+    assert.equal(temporaryResult.statusCode, 200);
+    assert.doesNotMatch(temporaryResult.body, /test-gemini-key/);
+    const temporaryRequest = outboundRequests.find(request =>
+      request.url.startsWith('https://generativelanguage.googleapis.com/upload/v1beta/files?key=')
+    );
+    assert.ok(temporaryRequest);
+    assert.equal(temporaryRequest.options.headers['X-Goog-Upload-Header-Content-Type'], 'application/pdf');
+    assert.deepEqual(JSON.parse(temporaryRequest.options.body), {
+      file: { display_name: 'Public RMRDC Research Report' }
+    });
+    const privateTemporaryResult = await startAdminGeminiFileUpload.handler({
+      ...temporaryEvent,
+      body: JSON.stringify({
+        title: 'Locked investor model',
+        size: 12_000,
+        mimeType: 'application/pdf',
+        publicVisibility: false,
+        price: 0
+      })
+    });
+    assert.equal(privateTemporaryResult.statusCode, 403);
 
     const invalidDelete = await deleteAdminGeminiDocument.handler({
       ...event,
@@ -1116,6 +1195,20 @@ test('admin browser uploads use a JWT for session creation and never send a Gemi
         async json() { return { uploadUrl: 'https://generativelanguage.googleapis.com/upload/v1beta/files?session=admin' }; }
       };
     }
+    if (url === '/.netlify/functions/start-admin-gemini-file-upload') {
+      return {
+        ok: true,
+        status: 200,
+        async json() { return { uploadUrl: 'https://generativelanguage.googleapis.com/upload/v1beta/files?session=temporary' }; }
+      };
+    }
+    if (String(url).includes('session=temporary')) {
+      return {
+        ok: true,
+        status: 200,
+        async json() { return { file: { uri: 'https://generativelanguage.googleapis.com/v1beta/files/temp-file-1', mimeType: 'application/pdf' } }; }
+      };
+    }
     return {
       ok: true,
       status: 200,
@@ -1125,6 +1218,7 @@ test('admin browser uploads use a JWT for session creation and never send a Gemi
   vm.runInNewContext(adminGeminiScript, { window, fetch: browserFetch, URL, File, console });
 
   const documentName = await window.RMRDCAdminGemini.upload(file, {
+    publicationId: '12345678-1234-1234-1234-123456789012',
     title: 'RMRDC Research Report',
     outputType: 'Research report',
     year: 2024
@@ -1133,6 +1227,7 @@ test('admin browser uploads use a JWT for session creation and never send a Gemi
   assert.equal(calls.length, 2);
   assert.equal(calls[0].options.headers.Authorization, 'Bearer test-admin-token');
   assert.deepEqual(JSON.parse(calls[0].options.body), {
+    publicationId: '12345678-1234-1234-1234-123456789012',
     title: 'RMRDC Research Report',
     size: 1000,
     mimeType: 'application/pdf',
@@ -1143,6 +1238,187 @@ test('admin browser uploads use a JWT for session creation and never send a Gemi
   assert.equal(calls[1].options.headers['X-Goog-Upload-Offset'], '0');
   assert.equal(calls[1].options.headers['X-Goog-Upload-Command'], 'upload, finalize');
   assert.equal(calls[1].options.headers['x-goog-api-key'], undefined);
+
+  const stagedFile = await window.RMRDCAdminGemini.uploadTemporaryDocument(file, {
+    title: 'Public RMRDC Research Report',
+    publicVisibility: true,
+    price: 0
+  });
+  assert.equal(stagedFile.fileUri, 'https://generativelanguage.googleapis.com/v1beta/files/temp-file-1');
+  assert.equal(stagedFile.mimeType, 'application/pdf');
+  assert.equal(calls[2].url, '/.netlify/functions/start-admin-gemini-file-upload');
+  assert.equal(JSON.parse(calls[2].options.body).publicVisibility, true);
+  assert.equal(calls[3].options.headers['x-goog-api-key'], undefined);
+});
+
+test('Netlify AI Librarian uses public File Search, citations, cache, and IP limits', async () => {
+  const { createHandler } = await import(pathToFileURL(path.join(root, 'netlify', 'functions', 'ai-librarian.mjs')).href);
+  const originalKey = process.env.GEMINI_API_KEY;
+  const originalStore = process.env.RMRDC_STORE_ID;
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  process.env.RMRDC_STORE_ID = 'fileSearchStores/rmrdccasknowledgebase-g7u1i3c279ez';
+  const calls = [];
+  let currentTime = 1_900_000_000_000;
+  const handler = createHandler({
+    now: () => currentTime,
+    createClient(apiKey) {
+      assert.equal(apiKey, 'test-gemini-key');
+      return {
+        models: {
+          async generateContent(request) {
+            calls.push(request);
+            return {
+              text: 'RMRDC evidence-backed answer.',
+              candidates: [{
+                groundingMetadata: {
+                  groundingChunks: [{
+                    retrievedContext: {
+                      title: 'RMRDC Public Report',
+                      uri: 'https://example.org/rmrdc-report.pdf'
+                    }
+                  }]
+                }
+              }]
+            };
+          }
+        }
+      };
+    }
+  });
+  const event = question => ({
+    httpMethod: 'POST',
+    headers: { 'x-nf-client-connection-ip': '198.51.100.87' },
+    body: JSON.stringify({ question })
+  });
+
+  try {
+    const first = await handler(event('What does the report say?'));
+    assert.equal(first.statusCode, 200);
+    assert.equal(JSON.parse(first.body).citations[0].title, 'RMRDC Public Report');
+    assert.equal(calls[0].model, 'gemini-2.5-flash');
+    assert.equal(calls[0].config.tools[0].fileSearch.fileSearchStoreNames[0], process.env.RMRDC_STORE_ID);
+    assert.equal(calls[0].config.tools[0].fileSearch.metadataFilter, "visibility = 'public'");
+    assert.match(calls[0].config.systemInstruction, /Nigeria/);
+
+    const cacheHit = await handler(event('What does the report say?'));
+    assert.equal(cacheHit.statusCode, 200);
+    assert.equal(cacheHit.headers['X-RMRDC-Cache'], 'hit');
+    assert.equal(calls.length, 1);
+
+    for (let index = 0; index < 13; index += 1) {
+      const allowed = await handler(event(`Distinct question ${index}`));
+      assert.equal(allowed.statusCode, 200);
+    }
+    const limited = await handler(event('One more distinct question'));
+    assert.equal(limited.statusCode, 429);
+    assert.ok(Number(limited.headers['Retry-After']) > 0);
+
+    currentTime += 60 * 60 * 1_000;
+    const afterReset = await handler(event('A new question after reset'));
+    assert.equal(afterReset.statusCode, 200);
+  } finally {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+    if (originalStore === undefined) delete process.env.RMRDC_STORE_ID;
+    else process.env.RMRDC_STORE_ID = originalStore;
+  }
+});
+
+test('Admin PDF extraction blocks restricted names and only indexes public PDFs', async () => {
+  const { createHandler, handler: netlifyHandler } = await import(pathToFileURL(path.join(root, 'netlify', 'functions', 'admin-extract-pdf.mjs')).href);
+  assert.equal(typeof netlifyHandler, 'function');
+  const originalKey = process.env.GEMINI_API_KEY;
+  const originalStore = process.env.RMRDC_STORE_ID;
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  process.env.RMRDC_STORE_ID = 'fileSearchStores/rmrdccasknowledgebase-g7u1i3c279ez';
+  const calls = { files: 0, index: 0, generation: 0 };
+  const fields = {
+    title: 'RMRDC Technology',
+    sector: 'Agriculture',
+    capex_range: 'Up to ₦100M',
+    feedstock_state: 'Kano',
+    deal_structure: 'Licensing',
+    academic_abstract: 'An evidence-grounded research abstract.',
+    investor_brief: '- CapEx is documented; ROI is not reported.',
+    fabricator_notes: 'The document lists a grinder and cassava feedstock.'
+  };
+  const handler = await createHandler({
+    authorize: async () => ({ user: { id: 'admin-1' } }),
+    createClient() {
+      return {
+        files: {
+          async upload() {
+            calls.files += 1;
+            return { uri: 'https://generativelanguage.googleapis.com/v1beta/files/staged-pdf', mimeType: 'application/pdf' };
+          }
+        },
+        fileSearchStores: {
+          async uploadToFileSearchStore(request) {
+            calls.index += 1;
+            assert.equal(request.fileSearchStoreName, process.env.RMRDC_STORE_ID);
+            assert.deepEqual(request.config.customMetadata, [{ key: 'visibility', stringValue: 'public' }]);
+            return { done: true, response: { documentName: 'fileSearchStores/store/documents/public-pdf' } };
+          }
+        },
+        operations: { async get() { throw new Error('Already-complete uploads must not be polled.'); } },
+        models: {
+          async generateContent(request) {
+            calls.generation += 1;
+            assert.equal(request.model, 'gemini-2.5-flash-lite');
+            assert.equal(request.config.responseMimeType, 'application/json');
+            assert.deepEqual(request.config.responseSchema.properties.capex_range.enum, [
+              'Up to ₦100M', '₦100M–₦150M', 'Over ₦150M', 'N/A'
+            ]);
+            return { text: JSON.stringify(fields) };
+          }
+        }
+      };
+    }
+  });
+  async function uploadEvent(filename, isPublic) {
+    const form = new FormData();
+    form.append('file', new Blob(['%PDF-1.7\npublic test PDF'], { type: 'application/pdf' }), filename);
+    form.append('is_public', String(isPublic));
+    const request = new Request('https://rmrdc.test/.netlify/functions/admin-extract-pdf', {
+      method: 'POST',
+      body: form
+    });
+    const body = Buffer.from(await request.arrayBuffer()).toString('base64');
+    return {
+      httpMethod: 'POST',
+      headers: {
+        authorization: 'Bearer test-admin-token',
+        'content-type': request.headers.get('content-type'),
+        'content-length': String(Buffer.byteLength(body))
+      },
+      isBase64Encoded: true,
+      body
+    };
+  }
+
+  try {
+    const blocked = await handler(await uploadEvent('investor_data_room_assay.pdf', true));
+    assert.equal(blocked.statusCode, 403);
+    assert.equal(calls.files, 0);
+
+    const privateResult = await handler(await uploadEvent('internal-publication.pdf', false));
+    assert.equal(privateResult.statusCode, 200);
+    assert.equal(JSON.parse(privateResult.body).indexedPublic, false);
+    assert.equal(calls.index, 0);
+
+    const publicResult = await handler(await uploadEvent('public-report.pdf', true));
+    assert.equal(publicResult.statusCode, 200);
+    assert.equal(JSON.parse(publicResult.body).fields.capex_range, 'Up to ₦100M');
+    assert.equal(JSON.parse(publicResult.body).fileSearchDocumentName, 'fileSearchStores/store/documents/public-pdf');
+    assert.equal(calls.index, 1);
+    assert.equal(calls.files, 2);
+    assert.equal(calls.generation, 2);
+  } finally {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+    if (originalStore === undefined) delete process.env.RMRDC_STORE_ID;
+    else process.env.RMRDC_STORE_ID = originalStore;
+  }
 });
 
 test('AI Librarian is the consistent public-facing name', async () => {
@@ -1168,6 +1444,12 @@ test('publication viewer AI Librarian chat is public and branded consistently', 
 test('selected portal login copy and registration links match the chosen workspace', () => {
   const loginHtml = fs.readFileSync(path.join(root, 'login.html'), 'utf8');
   assert.doesNotMatch(loginHtml, /class="auth-welcome"|RMRDC\s*•\s*NIGERIA|loginWelcome(?:Title|Description)/);
+  for (const authScript of [
+    fs.readFileSync(path.join(root, 'js', 'user-auth.js'), 'utf8'),
+    fs.readFileSync(path.join(root, 'public', 'js', 'user-auth.js'), 'utf8')
+  ]) {
+    assert.doesNotMatch(authScript, /Discover research-backed opportunities and manage your investment interests/);
+  }
   const portals = [
     ['library_user', 'User Dashboard', 'Sign in to your dashboard', 'subscribe.html?tab=register&role=library_user'],
     ['researcher', 'Researcher Portal', 'Sign in to your researcher portal', 'researcher-register.html'],

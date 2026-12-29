@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins=(Deno.env.get("CORS_ALLOWED_ORIGINS")||"http://localhost:5501,http://127.0.0.1:5501").split(',').map(x=>x.trim()).filter(Boolean);
 const responseHeaders=(req:Request)=>({"Access-Control-Allow-Origin":allowedOrigins.includes(req.headers.get('origin')||'')?req.headers.get('origin')||'':allowedOrigins[0],"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-internal-processing-secret","Content-Type":"application/json"});
 const json=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:responseHeaders(req)});
+const NIGERIAN_STATES=["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara","Federal Capital Territory"];
 
 async function gemini(prompt:string){
   const key=Deno.env.get("GEMINI_API_KEY");
@@ -12,6 +13,37 @@ async function gemini(prompt:string){
   if(!response.ok)throw new Error(`Gemini request failed: ${await response.text()}`);
   const data=await response.json();
   const text=data?.candidates?.[0]?.content?.parts?.[0]?.text||"{}";
+  return JSON.parse(text.replace(/^```json\s*|\s*```$/g,""));
+}
+
+async function geminiRoleSummaries(source:string,fields:Record<string,unknown>){
+  const key=Deno.env.get("GEMINI_API_KEY");
+  if(!key)throw new Error("GEMINI_API_KEY is not configured");
+  const model=Deno.env.get("GEMINI_MODEL")||"gemini-2.5-flash";
+  const responseSchema={
+    type:"OBJECT",
+    properties:{
+      sector:{type:"STRING"},
+      capex_range:{type:"STRING",enum:["Up to ₦100M","₦100M–₦150M","Over ₦150M","N/A"]},
+      feedstock_state:{type:"STRING",enum:["",...NIGERIAN_STATES]},
+      deal_structure:{type:"STRING"},
+      academic_abstract:{type:"STRING"},
+      investor_brief:{type:"STRING"},
+      fabricator_notes:{type:"STRING"}
+    },
+    required:["sector","capex_range","feedstock_state","deal_structure","academic_abstract","investor_brief","fabricator_notes"]
+  };
+  const prompt=`Create concise, role-specific summaries for an RMRDC technology opportunity using only the supplied public/demo document evidence and extracted facts. Never invent or estimate prices, locations, deal terms, machinery, yields, ROI, or benefits. feedstock_state must be exactly one Nigerian state or the Federal Capital Territory from the allowed schema, and only when that exact location is supported; otherwise return an empty string. Use an empty string when information is not stated, except capex_range must be "N/A" when no supported investment range is present. Select another capex_range value only when the evidence explicitly supports that range. Write academic_abstract as a neutral research summary targeting 150 words, but do not pad it when the evidence is insufficient. Write investor_brief as concise bullet points covering only documented ROI and CapEx information; explicitly state when ROI is not reported. Write fabricator_notes as practical machinery and feedstock requirements explicitly supported by the evidence. Return only the required JSON.
+
+Extracted facts:
+${JSON.stringify(fields).slice(0,12000)}
+
+Document evidence:
+${source.slice(0,60000)}`;
+  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(55000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json",responseSchema,maxOutputTokens:1800}})});
+  if(!response.ok)throw new Error(`Gemini role-summary request failed: ${await response.text()}`);
+  const data=await response.json();
+  const text=data?.candidates?.[0]?.content?.parts?.map((part:any)=>part.text||"").join("")||"{}";
   return JSON.parse(text.replace(/^```json\s*|\s*```$/g,""));
 }
 
@@ -49,7 +81,9 @@ Deno.serve(async req=>{
     const chunks=(extraction.pages||[]).map((page:any,index:number)=>({document_id:documentId,technology_id:document.technology_id,page_number:page.page_number||index+1,chunk_index:index,section:"document",content:String(page.content||"").slice(0,50000),structured_content:page.structured||{},access_tier:document.access_tier,source_filename:document.filename})).filter((x:any)=>x.content.trim());
     if(!chunks.length){const emptyStatus=previousStatus==='completed'?'completed':'empty';await admin.from("technology_documents").update({status:emptyStatus,page_count:extraction.page_count||0,last_error:"No extractable content"}).eq("id",documentId);await admin.from("document_processing_jobs").update({status:previousStatus==='completed'?'failed':'empty',completed_at:new Date().toISOString(),error:"No extractable content"}).eq("id",job.id);return json(req,{status:"empty",document_id:documentId})}
     const source=chunks.map((x:any)=>`[${x.source_filename}, page ${x.page_number}]\n${x.content}`).join("\n\n").slice(0,100000);
-    const fields=await gemini(`You are RMRDC's evidence-grounded technology dossier extractor. Extract only facts explicitly stated in the supplied evidence. Do not infer missing facts. Keep units with costs and quantities. Use null for missing scalar values and [] for missing lists. Return JSON only.
+    let fields:Record<string,any>={};
+    if(document.access_tier==="demo"){
+      fields=await gemini(`You are RMRDC's evidence-grounded technology dossier extractor. Extract only facts explicitly stated in the supplied evidence. Do not infer missing facts. Keep units with costs and quantities. Use null for missing scalar values and [] for missing lists. Return JSON only.
 
 Required keys: technology_name, category, sector, abstract, executive_summary, problem, technology_description, product_specification, product_consistency, shelf_life, input_output_yield, trl, raw_materials, raw_material_locations, raw_material_availability, raw_material_quantity, raw_material_seasonality, supplier_count, raw_material_market_price, raw_material_bottlenecks, transport_storage, applications, production_process, production_capacity, target_industries, machinery_equipment, energy_requirement, utilities_requirement, waste_environmental_profile, laboratory_pilot_evidence, prototype_status, demonstration_results, production_cost, raw_material_cost, operating_cost, investment_requirements, expected_selling_price, profit_margin, market_size, expected_demand_cagr, payback_period, import_substitution_opportunity, market_opportunity, ip_status, patent_information, patent_reference, patent_ownership, freedom_to_operate, licensing_terms, existing_licensees, nda_arrangement, commercialisation_status, research_institution, research_team, contact_information, engagement_models, regulatory_status, international_standards, environmental_compliance, pilot_plant_availability, existing_partnerships, fabrication_requirements, scale_up_requirements, technical_support_after_engagement, benefits, environmental_social_benefits, citations.
 
@@ -59,9 +93,13 @@ Every populated value should have supporting evidence. Put field-level citations
 
 Document evidence:
 ${source}`);
-    const promotion=await admin.rpc('promote_document_processing',{p_document_id:documentId,p_job_id:job.id,p_technology_id:document.technology_id,p_access_tier:document.access_tier,p_filename:document.filename,p_chunks:chunks,p_fields:fields,p_abstract:fields.abstract||null,p_executive_summary:fields.executive_summary||null,p_citations:fields.citations||[],p_model:Deno.env.get("GEMINI_MODEL")||"gemini-2.5-flash"});
+      const roleSummaries=await geminiRoleSummaries(source,fields);
+      if(!NIGERIAN_STATES.includes(roleSummaries.feedstock_state))roleSummaries.feedstock_state="";
+      fields={...fields,...roleSummaries};
+    }
+    const promotion=await admin.rpc('promote_document_processing',{p_document_id:documentId,p_job_id:job.id,p_technology_id:document.technology_id,p_access_tier:document.access_tier,p_filename:document.filename,p_chunks:chunks,p_fields:fields,p_abstract:fields.abstract||null,p_executive_summary:fields.executive_summary||null,p_citations:fields.citations||[],p_model:document.access_tier==="demo"?(Deno.env.get("GEMINI_MODEL")||"gemini-2.5-flash"):null});
     if(promotion.error)throw new Error(`Document promotion failed: ${promotion.error.message}`);
-    if(document.technology_id){
+    if(document.technology_id&&document.access_tier==="demo"){
       const {data:existing}=await admin.from("technology_opportunities").select("*").eq("id",document.technology_id).maybeSingle();
       const patch:any={};
       const setIfMissing=(column:string,value:any)=>{if(value!==null&&value!==undefined&&value!==''&&(!existing?.[column]||(Array.isArray(existing[column])&&!existing[column].length)))patch[column]=value};
@@ -69,6 +107,7 @@ ${source}`);
       const textValue=(value:any)=>typeof value==='string'?value.trim():Array.isArray(value)?value.join(', '):typeof value==='number'?String(value):null;
       const listValue=(value:any)=>Array.isArray(value)?value.filter(Boolean):typeof value==='string'?value.split(/[,;\n]/).map((item:string)=>item.trim()).filter(Boolean):[];
       setIfMissing('title',textValue(fields.technology_name));setIfMissing('sector',textValue(fields.sector));setIfMissing('category',textValue(fields.category));
+      setIfMissing('capex_range',textValue(fields.capex_range));setIfMissing('feedstock_state',textValue(fields.feedstock_state));setIfMissing('deal_structure',textValue(fields.deal_structure));setIfMissing('academic_abstract',textValue(fields.academic_abstract));setIfMissing('investor_brief',textValue(fields.investor_brief));setIfMissing('fabricator_notes',textValue(fields.fabricator_notes));
       setIfMissing('abstract',textValue(fields.abstract));setIfMissing('executive_summary',textValue(fields.executive_summary));setIfMissing('short_summary',textValue(fields.abstract||fields.problem));setIfMissing('problem_addressed',textValue(fields.problem));setIfMissing('technical_specifications',textValue(fields.technology_description||fields.product_specification));
       setIfMissing('trl',Number.isInteger(fields.trl)&&fields.trl>=1&&fields.trl<=9?fields.trl:null);
       setIfMissing('raw_materials',listValue(fields.raw_materials));setIfMissing('raw_material_locations',listValue(fields.raw_material_locations));setIfMissing('raw_material_availability',textValue(fields.raw_material_availability));setIfMissing('raw_material_quantity',textValue(fields.raw_material_quantity));setIfMissing('raw_material_seasonality',textValue(fields.raw_material_seasonality));setIfMissing('supplier_count',textValue(fields.supplier_count));setIfMissing('raw_material_market_price',textValue(fields.raw_material_market_price));setIfMissing('raw_material_bottlenecks',textValue(fields.raw_material_bottlenecks));setIfMissing('transport_storage',textValue(fields.transport_storage));

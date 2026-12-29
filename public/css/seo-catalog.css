@@ -115,8 +115,8 @@
 
 .seo-catalog-grid {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .seo-catalog-card {
@@ -124,6 +124,80 @@
   border: 1px solid #dce5de;
   border-radius: 12px;
   padding: 20px;
+}
+
+.patent-catalog-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.patent-catalog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.patent-catalog-body h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.patent-catalog-body h3 a:hover,
+.patent-catalog-body h3 a:focus-visible {
+  text-decoration: underline;
+}
+
+.patent-card-summary {
+  flex: 1;
+  margin: 16px 0;
+  padding: 13px 0;
+  border-block: 1px solid #dce6de;
+  color: #566a5c;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.seo-catalog-pagination button:focus-visible {
+  outline: 3px solid #d7b45b;
+  outline-offset: 3px;
+}
+
+.seo-catalog-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.seo-catalog-pagination[hidden] {
+  display: none;
+}
+
+.seo-catalog-pagination button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #0f5a2d;
+  border-radius: 8px;
+  background: #0f5a2d;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.seo-catalog-pagination button:disabled {
+  border-color: #b9c9bd;
+  background: #e8eee9;
+  color: #66776c;
+  cursor: not-allowed;
+}
+
+.seo-catalog-pagination p {
+  margin: 0;
+  color: #43544a;
+  font-size: 0.88rem;
+  text-align: center;
 }
 
 .seo-catalog-card h2 {
@@ -188,5 +262,27 @@
 
   .seo-catalog-header nav {
     gap: 10px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .seo-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .seo-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .seo-catalog-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .seo-catalog-pagination p {
+    order: -1;
+    width: 100%;
   }
 }

@@ -91,7 +91,7 @@ Deploy the staff-only `manage-admin-users` Edge Function (`supabase functions de
 
 ## Publication AI Auto Fill
 
-Deploy the staff-only profile generator after setting both the Gemini and Hugging Face keys as Supabase Edge Function secrets. Autofill retrieves the most relevant excerpts for each field with MiniLM, then asks Gemini to write only what those excerpts support:
+Deploy the staff-only profile generator after setting both the Gemini and Hugging Face keys as Supabase Edge Function secrets. Admins must explicitly confirm that the document is public and free before profile generation is enabled. PDF profiles are temporarily staged through Gemini Files API and expire automatically after 48 hours; locked, subscriber-only, staff-only, and paid files are rejected server-side.
 
 ```powershell
 supabase secrets set GEMINI_API_KEY="REPLACE_WITH_GEMINI_API_KEY" GEMINI_MODEL="gemini-2.5-flash" HUGGINGFACE_API_KEY="REPLACE_WITH_HUGGINGFACE_TOKEN"
@@ -99,7 +99,7 @@ supabase secrets set CORS_ALLOWED_ORIGINS="https://rmrdc-cas.netlify.app,http://
 supabase functions deploy generate-publication-profile
 ```
 
-The Auto Fill action extracts text from sampled PDF pages, including opening and closing pages, and retrieves field-specific evidence before asking Gemini for the research profile. The separate Generate Abstract / Summary action fills only blank fields; use Replace all and confirm to overwrite an existing abstract or key findings. It can use entered publication metadata when searchable PDF text is unavailable, and unsupported claims remain blank. Scanned PDFs can still upload and be OCR-indexed when the OCR worker is configured. API keys stay server-side.
+The Auto Fill action extracts text from sampled PDF pages, including opening and closing pages, and retrieves field-specific evidence before asking Gemini for the research profile. The separate Generate Abstract / Summary action fills only blank fields; use Replace all and confirm to overwrite an existing abstract or key findings. Unsupported claims remain blank. Scanned PDFs can still upload and be OCR-indexed when the OCR worker is configured. API keys stay server-side.
 
 The publication metadata lookup accepts ISBN, ISSN, or DOI in one input, normalizes common prefixes and punctuation, and fills only blank form fields. It tries Open Library then Google Books for ISBNs, Crossref then OpenAlex and Semantic Scholar for DOIs, and OpenAlex then Crossref's journal endpoint for ISSNs. Missing bibliographic fields are reported for manual review; these public metadata lookups require no API keys.
 
@@ -107,11 +107,26 @@ The publication metadata lookup accepts ISBN, ISSN, or DOI in one input, normali
 
 AI Librarian combines the canonical publication/Research Intelligence record, page-level chunks, PostgreSQL full-text matching, and 384-dimensional `sentence-transformers/all-MiniLM-L6-v2` embeddings. Gemini generates evidence-grounded answers, source citations, and relevant next-step recommendations. Citation links open the cited publication at the matching page where available. Embeddings are used by Supabase Edge Functions; Gemini keys remain server-side in Supabase and Netlify Functions.
 
-AI Librarian is available without an account. Its Edge Function accepts public requests, so configure provider quotas and monitor anonymous usage to manage AI-service costs.
+The deployed chat UI posts `{ "question": "..." }` to `/.netlify/functions/ai-librarian`. This function uses the official `@google/genai` SDK, `gemini-2.5-flash`, and `RMRDC_STORE_ID` with the File Search tool. It returns an answer and the source titles/URIs in `groundingMetadata.groundingChunks` as clickable/listed citations. To enforce answers strictly grounded in the public RMRDC store, the chat no longer accepts arbitrary user-attached PDFs.
 
-Users can attach one PDF of up to 15 MB to chat alongside the RMRDC catalog. The AI Librarian Edge Function uploads temporary Gemini Files API documents, which expire automatically after 48 hours and are not added to the permanent RMRDC File Search Store. Configure `GEMINI_API_KEY` and `GEMINI_FILE_SEARCH_STORE_NAME` in Supabase Edge Function secrets; the API key remains server-side.
+Set these Netlify environment variables: `GEMINI_API_KEY`, `RMRDC_STORE_ID` (`fileSearchStores/<id>`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The Netlify chat function applies a best-effort 15-requests/hour per-IP limit and a 10-minute in-memory response cache. Because Netlify can run multiple function instances and recycle them, in-memory quotas/cache are per instance and may reset; they are not a durable/global enforcement layer.
 
-Admin PDF uploads are indexed into the permanent Gemini File Search Store after their existing Supabase Storage and publication-row saves complete. Set these Netlify function environment variables: `GEMINI_API_KEY`, `GEMINI_FILE_SEARCH_STORE_NAME` (`fileSearchStores/<id>`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The Gemini key and store name must also be set as Supabase Edge Function secrets for Librarian retrieval. Admin functions verify the bearer token against Supabase Auth and the caller's `profiles.role` (`admin` or `editor`) before allowing File Search uploads or deletes. If not already applied, run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add `gemini_document_name` and the staff delete policy.
+The admin dashboard's public PDF extraction posts a multipart PDF and an `is_public` flag to `/.netlify/functions/admin-extract-pdf`. The endpoint requires admin/editor authorization, blocks filenames containing restricted terms, stages the PDF with the Gemini Files API, optionally indexes public PDFs in the configured store, and returns validated structured summaries. Uploads are limited to 4 MB to stay within Netlify's function request body limits. Only explicitly approved, free public documents are sent by the admin UI; the temporary Files API copy expires automatically. Permanent File Search indexing is restricted to free, public PDFs and verifies the saved publication row in the Netlify function. Paid/private publications are not indexed. Existing File Search documents that are no longer public can be removed from Manage Publications with the `G×` action.
+
+Admin Netlify functions verify bearer tokens against Supabase Auth and `profiles.role` (`admin` or `editor`) before allowing uploads or deletes. If not already applied, run `sql/SUPABASE_PUBLICATION_UPLOAD_UPGRADE.sql` to add `gemini_document_name` and the staff delete policy.
+
+### Create and populate the public File Search Store
+
+The standalone script creates or reuses a Gemini File Search Store, accepts only manifest rows marked `public` or `demo`, rejects suspicious restricted-looking paths, and tags indexed files with `visibility`, `sector`, `doc_type`, `year`, and the legacy `outputType` field. Do not put locked investor-room files in the manifest or its PDF folder.
+
+```powershell
+python -m pip install -U google-genai
+python scripts/upload_rmrdc_file_search.py --pdf-dir "C:\path\to\public-pdfs" --manifest "C:\path\to\manifest.csv"
+```
+
+The CSV columns are `relative_path,visibility,sector,doc_type,year`. Set `GEMINI_API_KEY` in Colab Secrets or the local environment. The script prints the full `fileSearchStores/<id>` value; save it as `GEMINI_FILE_SEARCH_STORE_NAME` in Supabase and Netlify. Re-running with `RMRDC_STORE_ID` or `--store-id` reuses that store, and a local state file avoids uploading unchanged PDFs twice. This uploader does not bypass Google project quotas or billing eligibility: the current project may still return 403 if its Gemini Free Tier is unavailable.
+
+Public/demo technology document processing additionally generates structured researcher, investor, and fabricator summaries. Apply `supabase/migrations/20261229110000_public_ai_document_roles.sql` before deploying the updated functions. Only documents whose database access tier is `demo` are sent to Gemini; subscriber/staff documents remain available to the controlled OCR/database workflow but are not used in Gemini prompts.
 
 Configure these Supabase Edge Function secrets:
 
@@ -119,8 +134,8 @@ Configure these Supabase Edge Function secrets:
 - `EMBEDDING_MODEL` optionally overrides the default MiniLM model. Do not change it without re-embedding all records and matching the database vector dimension.
 - `PADDLEOCR_SERVICE_URL` and `PADDLEOCR_WORKER_SECRET` for the existing private OCR worker.
 - `SUPABASE_STORAGE_HOST` for the worker's allowed Supabase Storage hostname.
-- `GEMINI_API_KEY` and optionally `GEMINI_MODEL` for grounded answer generation.
-- `GEMINI_FILE_SEARCH_STORE_NAME` in `fileSearchStores/<id>` format for permanent RMRDC File Search retrieval.
+- `GEMINI_API_KEY` and `RMRDC_STORE_ID` in `fileSearchStores/<id>` format for Netlify AI Librarian and admin PDF extraction.
+- `GEMINI_FILE_SEARCH_STORE_NAME` is still accepted as a compatibility alias by the legacy Netlify publication sync functions.
 - `CORS_ALLOWED_ORIGINS` including local development and deployed site origins.
 
 Deploy AI Librarian and indexing functions:
@@ -130,6 +145,9 @@ supabase functions deploy ai-librarian
 supabase functions deploy index-publication
 supabase functions deploy recommend-publications
 supabase functions deploy generate-publication-profile
+supabase functions deploy process-technology-document
+supabase functions deploy technology-ai
+supabase functions deploy generate-investor-business-model
 ```
 
 The admin publication list shows indexing status and supports retrying failed records. Uploads validate the PDF signature and size, save the original to Supabase Storage, and open it in the PDF flipbook viewer. The upload flow then waits for indexing and reports whether page-level evidence was indexed; OCR or model outages do not roll back the saved publication, and failed records can be retried from Manage Publications. PDF indexing requires the OCR worker to be reachable from Supabase; HTML eBook indexing reads HTML files from the existing `documents` bucket. External eBook URLs are intentionally not fetched by the indexer.

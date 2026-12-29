@@ -18,7 +18,7 @@ exports.handler = async event => {
     return response(400, { error: 'Request body must be valid JSON.' });
   }
 
-  const storeName = process.env.GEMINI_FILE_SEARCH_STORE_NAME;
+  const storeName = process.env.RMRDC_STORE_ID || process.env.GEMINI_FILE_SEARCH_STORE_NAME;
   if (!storeName || !/^fileSearchStores\/[A-Za-z0-9_-]+$/.test(storeName)) {
     return response(503, { error: 'The permanent Gemini File Search Store is not configured.' });
   }

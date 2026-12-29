@@ -63,10 +63,9 @@ Deno.serve(async request => {
       if (!subscriptions?.length) return json(request, { error: "An active subscription is required to view this business model." }, 403);
 
       const { data: accessibleOpportunity, error: accessError } = await userClient
-        .from("technology_opportunities")
+        .from("public_technology_opportunities")
         .select("id")
         .eq("id", opportunityId)
-        .eq("visibility", "approved")
         .maybeSingle();
       if (accessError) return json(request, { error: "Could not verify opportunity access." }, 500);
       if (!accessibleOpportunity) return json(request, { error: "This approved opportunity is not available to your account." }, 403);
@@ -75,10 +74,9 @@ Deno.serve(async request => {
 
   const serviceClient = createClient(url, serviceKey);
   const { data: opportunity, error } = await serviceClient
-    .from("technology_opportunities")
+    .from("public_technology_opportunities")
     .select("*")
     .eq("id", opportunityId)
-    .eq("visibility", "approved")
     .maybeSingle();
   if (error) return json(request, { error: "Could not load the approved opportunity." }, 500);
   if (!opportunity) return json(request, { error: "Approved technology opportunity not found." }, 404);
@@ -87,6 +85,7 @@ Deno.serve(async request => {
     .from("technology_document_chunks")
     .select("content,source_filename,page_number")
     .eq("technology_id", opportunityId)
+    .eq("access_tier", "demo")
     .order("chunk_index")
     .limit(25);
   const missingEvidenceTable = chunksError?.code === "42P01" || chunksError?.code === "PGRST205";

@@ -22,12 +22,6 @@
     dealGrid: document.getElementById("pilotDealGrid"),
     dealCount: document.getElementById("pilotResultsCount"),
     noDeals: document.getElementById("pilotNoResults"),
-    patentCatalog: document.getElementById("patentCatalogContent"),
-    patentSearch: document.getElementById("patentSearch"),
-    patentSector: document.getElementById("patentSectorFilter"),
-    patentGrid: document.getElementById("patentCatalogGrid"),
-    patentCount: document.getElementById("patentResultsCount"),
-    noPatents: document.getElementById("patentNoResults"),
     drawerBackdrop: document.getElementById("pilotDrawerBackdrop"),
     drawer: document.getElementById("pilotDataRoom"),
     drawerTitle: document.getElementById("pilotDrawerTitle"),
@@ -39,7 +33,7 @@
     whatsappAlerts: document.getElementById("pilotWhatsAppAlerts"),
     alertStatus: document.getElementById("pilotAlertsStatus")
   };
-  if (!selectors.mainUpdate || !selectors.dealGrid || !selectors.patentGrid) return;
+  if (!selectors.mainUpdate || !selectors.dealGrid) return;
 
   const updatesSection = selectors.mainUpdate.closest(".pilot-updates-section");
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -202,32 +196,10 @@
             <div><dt>Gross Margin</dt><dd>${escapeHtml(deal.margin)}</dd></div>
             <div><dt>Payback</dt><dd>${escapeHtml(deal.payback)}</dd></div>
           </dl>
-          <button class="pilot-view-deal" type="button" data-open-deal="${escapeHtml(deal.id)}" data-recommender-title="${escapeHtml(deal.title)}">View Deal &amp; Data Room <span aria-hidden="true">→</span></button>
+          <a class="pilot-view-deal" href="/pilot-deal.html?deal=${encodeURIComponent(deal.id)}" data-open-deal="${escapeHtml(deal.id)}" data-recommender-title="${escapeHtml(deal.title)}">View Deal &amp; Data Room <span aria-hidden="true">→</span></a>
         </div>
       </article>`).join("");
     attachImageFallbacks(selectors.dealGrid);
-  }
-
-  function filteredPatents() {
-    const query = selectors.patentSearch.value.trim().toLowerCase();
-    const sector = selectors.patentSector.value;
-    return data.patentCatalog.filter(patent => {
-      const textMatch = !query || Object.values(patent).join(" ").toLowerCase().includes(query);
-      return textMatch && (!sector || patent.sector === sector);
-    });
-  }
-
-  function renderPatents() {
-    const patents = filteredPatents();
-    selectors.patentCount.textContent = `${patents.length} of ${data.patentCatalog.length} patents`;
-    selectors.noPatents.hidden = patents.length > 0;
-    selectors.patentGrid.innerHTML = patents.map(patent => `
-      <article class="pilot-patent-card" data-recommender-title="${escapeHtml(patent.title)}">
-        <div class="pilot-patent-card-top"><span>Patent No. ${escapeHtml(patent.sn)}</span><b>${escapeHtml(patent.patent)}</b></div>
-        <h4>${escapeHtml(patent.title)}</h4>
-        <span class="pilot-sector-tag">${escapeHtml(patent.sector)}</span>
-        <p>${escapeHtml(patent.relevance)}</p>
-      </article>`).join("");
   }
 
   function openDrawer(dealId) {
@@ -354,7 +326,7 @@
       updateIndex = nextIndex;
       renderCarousel(forwardDistance <= count / 2 ? "next" : "previous", true);
       resetUpdateTimer();
-    } else if (target.hasAttribute("data-open-deal")) {
+    } else if (target.hasAttribute("data-open-deal") && !target.matches("a.pilot-view-deal")) {
       openDrawer(target.dataset.openDeal);
     } else if (target.hasAttribute("data-open-alerts")) {
       openAlerts();
@@ -371,12 +343,6 @@
       selectors.stateFilter.value = "";
       selectors.structureFilter.value = "";
       renderDeals();
-    } else if (target.id === "togglePatentCatalog") {
-      const willExpand = selectors.patentCatalog.hidden;
-      selectors.patentCatalog.hidden = !willExpand;
-      target.setAttribute("aria-expanded", String(willExpand));
-      target.textContent = willExpand ? "Hide Patent Catalog" : "Explore More (40+ RMRDC Patents)";
-      if (willExpand) renderPatents();
     } else if (target.id === "pilotAccountLink" && !savePreferences()) {
       event.preventDefault();
     }
@@ -408,16 +374,14 @@
 
   function initialize(dataResponse) {
     if (!Array.isArray(dataResponse.updates) || !Array.isArray(dataResponse.pilotDeals) ||
-        !Array.isArray(dataResponse.patentCatalog) || dataResponse.updates.length !== 6 ||
-        dataResponse.pilotDeals.length !== 6 || dataResponse.patentCatalog.length !== 40) {
-      throw new Error("Pilot dataset did not contain the expected updates, deals, and patents.");
+        dataResponse.updates.length !== 6 || dataResponse.pilotDeals.length !== 6) {
+      throw new Error("Pilot dataset did not contain the expected updates and deals.");
     }
     data = { ...dataResponse, sectors: [...new Set(dataResponse.pilotDeals.map(deal => deal.sector))] };
     preferences.sectors = preferences.sectors.filter(sector => data.sectors.includes(sector));
     fillOptions(selectors.sectorFilter, data.sectors);
     fillOptions(selectors.stateFilter, [...new Set(data.pilotDeals.flatMap(deal => splitStates(deal.state)))].sort());
     fillOptions(selectors.structureFilter, [...new Set(data.pilotDeals.map(deal => deal.dealStructure))].sort());
-    fillOptions(selectors.patentSector, [...new Set(data.patentCatalog.map(patent => patent.sector))].sort());
     renderCarousel();
     renderDeals();
     updatesSection.addEventListener("mouseenter", () => {
@@ -449,7 +413,6 @@
     document.addEventListener("keydown", trapDialogFocus);
     [selectors.search, selectors.sectorFilter, selectors.capexFilter, selectors.stateFilter, selectors.structureFilter]
       .forEach(element => element.addEventListener("input", renderDeals));
-    [selectors.patentSearch, selectors.patentSector].forEach(element => element.addEventListener("input", renderPatents));
     selectors.drawerBackdrop.addEventListener("click", event => {
       if (event.target === selectors.drawerBackdrop) closeDrawer();
     });

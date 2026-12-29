@@ -2,22 +2,15 @@ const chatMessages = document.getElementById('chatMessages');
 const chatForm = document.getElementById('aiChatForm');
 const chatInput = document.getElementById('aiChatInput');
 const chatSendButton = chatForm?.querySelector('button[type="submit"], button:not([type])');
-const pdfInput = document.getElementById('aiPdfInput');
-const attachPdfButton = document.getElementById('aiAttachPdfBtn');
-const pdfStatus = document.getElementById('aiPdfStatus');
 const outputTypeFilter = document.getElementById('aiOutputTypeFilter');
 const yearFilter = document.getElementById('aiYearFilter');
 const chatHistory = document.getElementById('aiChatHistory');
 const chatHistoryStatus = document.getElementById('aiChatHistoryStatus');
 const newChatButton = document.getElementById('aiNewChatBtn');
-const MAX_PDF_SIZE = 15 * 1024 * 1024;
-const GEMINI_API_HOST = 'generativelanguage.googleapis.com';
 const CHAT_HISTORY_KEY = 'rmrdc-ai-librarian-history-v1';
 const CHAT_WELCOME = 'Hello, I’m AI Librarian. Ask about a technology, raw material, research area, publication or sector. I’ll answer from available RMRDC sources, suggest useful next steps, and link you to the records behind my answer.';
 const MAX_CHAT_SESSIONS = 12;
 const MAX_CHAT_MESSAGES = 30;
-let attachedUserFile = null;
-let uploadingPdf = false;
 let chatSessions = [];
 let activeChatId = '';
 let requestInProgress = false;
@@ -27,47 +20,6 @@ function publicationUrl(source) {
   return new URL(`viewer.html?id=${encodeURIComponent(source.publication_id)}${page > 0 ? `#page/${Math.floor(page)}` : ''}`, window.location.href).href;
 }
 
-function setPdfStatus(message, state = '', file = attachedUserFile) {
-  if (!pdfStatus) return;
-  pdfStatus.replaceChildren();
-  pdfStatus.className = `ai-pdf-status${state ? ` is-${state}` : ''}`;
-  if (message) {
-    const text = document.createElement('span');
-    text.textContent = message;
-    pdfStatus.append(text);
-  }
-  if (!file) return;
-
-  const pill = document.createElement('span');
-  pill.className = 'ai-pdf-file-pill';
-  const filename = document.createElement('span');
-  const displayName = file.displayName || file.name;
-  filename.textContent = displayName;
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.textContent = '×';
-  remove.setAttribute('aria-label', `Remove ${displayName}`);
-  remove.addEventListener('click', () => {
-    attachedUserFile = null;
-    if (pdfInput) pdfInput.value = '';
-    setPdfStatus('PDF removed.');
-  });
-  pill.append(filename, remove);
-  pdfStatus.append(pill);
-}
-
-function isGoogleFileUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' &&
-      url.hostname === GEMINI_API_HOST &&
-      !url.username &&
-      !url.password;
-  } catch {
-    return false;
-  }
-}
-
 async function responseJson(response) {
   try {
     return await response.json();
@@ -75,76 +27,6 @@ async function responseJson(response) {
     return {};
   }
 }
-
-async function uploadPdf(file) {
-  if ((file.type && file.type !== 'application/pdf') || !file.name.toLowerCase().endsWith('.pdf')) {
-    setPdfStatus('Choose a PDF file to attach.', 'error');
-    return;
-  }
-  if (!Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_PDF_SIZE) {
-    setPdfStatus('PDF files must be larger than 0 bytes and no larger than 15 MB.', 'error');
-    return;
-  }
-
-  uploadingPdf = true;
-  if (attachPdfButton) attachPdfButton.disabled = true;
-  if (chatSendButton) chatSendButton.disabled = true;
-  setPdfStatus(`Uploading ${file.name}…`, 'uploading');
-  try {
-    const config = window.APP_CONFIG || {};
-    if (!window.db || !config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
-      throw new Error('PDF upload is not configured. Please try again later.');
-    }
-    const formData = new FormData();
-    formData.append('action', 'upload_temp_pdf');
-    formData.append('file', file, file.name);
-    const baseUrl = config.SUPABASE_URL.replace(/\/+$/, '');
-    const uploadResponse = await fetch(`${baseUrl}/functions/v1/ai-librarian`, {
-      method: 'POST',
-      headers: {
-        apikey: config.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${config.SUPABASE_ANON_KEY}`
-      },
-      body: formData
-    });
-    const uploadResult = await responseJson(uploadResponse);
-    if (!uploadResponse.ok) {
-      if (uploadResponse.status === 429 || uploadResponse.status === 503) {
-        throw new Error('PDF upload is busy right now. Please try again shortly.');
-      }
-      throw new Error(uploadResult.error || 'The PDF could not be uploaded. Please try again.');
-    }
-
-    if (!isGoogleFileUrl(uploadResult.fileUri) || uploadResult.mimeType !== 'application/pdf' || !uploadResult.displayName) {
-      throw new Error('The upload service returned invalid PDF details.');
-    }
-
-    attachedUserFile = {
-      fileUri: uploadResult.fileUri,
-      mimeType: uploadResult.mimeType,
-      displayName: uploadResult.displayName
-    };
-    setPdfStatus('PDF ready for chat.', 'ready');
-  } catch (error) {
-    console.error('PDF upload failed:', error);
-    setPdfStatus(error instanceof Error ? error.message : 'PDF upload failed. Please try again.', 'error');
-  } finally {
-    uploadingPdf = false;
-    if (attachPdfButton) attachPdfButton.disabled = false;
-    if (chatSendButton) chatSendButton.disabled = false;
-  }
-}
-
-attachPdfButton?.addEventListener('click', () => {
-  if (pdfInput) {
-    pdfInput.value = '';
-    pdfInput.click();
-  }
-});
-pdfInput?.addEventListener('change', () => {
-  const file = pdfInput.files?.[0];
-  if (file) void uploadPdf(file);
-});
 
 function appendInline(parent, text, sources = []) {
   const pattern = /(\[S\d+\]|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
@@ -530,9 +412,6 @@ function startNewChat() {
   const session = createChatSession();
   chatSessions.unshift(session);
   activeChatId = session.id;
-  attachedUserFile = null;
-  if (pdfInput) pdfInput.value = '';
-  setPdfStatus('');
   renderTranscript();
   persistChatHistory();
   chatInput.focus();
@@ -570,24 +449,12 @@ function partialJsonString(source, key) {
   return value;
 }
 
-async function askAILibrarian(question, tempFile, filters = {}, answerElement) {
-  if (!window.db) throw new Error('AI Librarian is temporarily unavailable.');
-  const config = window.APP_CONFIG || {};
-  if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
-    throw new Error('AI Librarian is not configured. Please try again later.');
-  }
+async function askAILibrarian(question, filters = {}) {
   const body = { question };
-  if (tempFile) body.tempFile = tempFile;
   if (filters.outputType || filters.year) body.filters = filters;
-
-  const baseUrl = config.SUPABASE_URL.replace(/\/+$/, '');
-  const response = await fetch(`${baseUrl}/functions/v1/ai-librarian`, {
+  const response = await fetch('/.netlify/functions/ai-librarian', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: config.SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${config.SUPABASE_ANON_KEY}`
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
   if (!response.ok) {
@@ -595,109 +462,20 @@ async function askAILibrarian(question, tempFile, filters = {}, answerElement) {
     throw new Error(errorBody.error || 'AI Librarian is temporarily unavailable. Please try again.');
   }
 
-  if (response.headers.get('Content-Type')?.includes('application/json')) {
-    const data = await response.json();
-    if (data.error) throw new Error(data.error);
-    if (!data?.answer) throw new Error('AI Librarian is temporarily unavailable. Please try again.');
-    return data;
+  const data = await response.json();
+  if (data.error) throw new Error(data.error);
+  if (typeof data.answer !== 'string' || !data.answer.trim()) {
+    throw new Error('AI Librarian returned an empty answer. Please try again.');
   }
-
-  if (!response.body || !answerElement) {
-    throw new Error('AI Librarian could not start a response stream. Please try again.');
-  }
-  const encodedSources = response.headers.get('X-RMRDC-Sources');
-  const sources = encodedSources ? JSON.parse(decodeURIComponent(encodedSources)) : [];
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let modelText = '';
-  let visibleAnswer = '';
-  let hasVisibleAnswer = false;
-  let groundingMetadata = null;
-
-  const processEvent = event => {
-    const data = event.split(/\r?\n/)
-      .filter(line => line.startsWith('data:'))
-      .map(line => line.slice(5).replace(/^ /, ''))
-      .join('\n');
-    if (!data || data === '[DONE]') return;
-
-    let payload;
-    try {
-      payload = JSON.parse(data);
-    } catch {
-      throw new Error('AI Librarian returned an invalid response stream.');
-    }
-    if (payload.error) {
-      throw new Error(typeof payload.error === 'string' ? payload.error : payload.error.message || 'AI Librarian could not complete your request.');
-    }
-
-    const candidate = payload.candidates?.[0];
-    if (candidate?.groundingMetadata) groundingMetadata = candidate.groundingMetadata;
-    const text = candidate?.content?.parts
-      ?.filter(part => !part.thought && typeof part.text === 'string')
-      .map(part => part.text)
-      .join('') || '';
-    if (!text) return;
-
-    modelText += text;
-    const partialAnswer = partialJsonString(modelText, 'answer');
-    if (partialAnswer === null) return;
-    if (!hasVisibleAnswer) {
-      answerElement.replaceChildren();
-      hasVisibleAnswer = true;
-    }
-    if (partialAnswer.startsWith(visibleAnswer)) {
-      const addition = partialAnswer.slice(visibleAnswer.length);
-      if (addition) answerElement.append(document.createTextNode(addition));
-    } else {
-      answerElement.textContent = partialAnswer;
-    }
-    visibleAnswer = partialAnswer;
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+  const citations = Array.isArray(data.citations) ? data.citations : [];
+  return {
+    answer: data.answer,
+    citations,
+    sources: [],
+    recommendations: [],
+    groundingMetadata: { groundingChunks: citations.map(citation => ({ retrievedContext: citation })) },
+    evidenceFound: citations.length > 0
   };
-
-  const processBufferedEvents = final => {
-    buffer = buffer.replace(/\r\n/g, '\n');
-    let boundary = buffer.indexOf('\n\n');
-    while (boundary !== -1) {
-      processEvent(buffer.slice(0, boundary));
-      buffer = buffer.slice(boundary + 2);
-      boundary = buffer.indexOf('\n\n');
-    }
-    if (final && buffer.trim()) {
-      processEvent(buffer);
-      buffer = '';
-    }
-  };
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    processBufferedEvents(false);
-  }
-  buffer += decoder.decode();
-  processBufferedEvents(true);
-
-  let result;
-  try {
-    result = JSON.parse(modelText);
-  } catch {
-    throw new Error('AI Librarian returned an invalid answer. Please try again.');
-  }
-  const answer = typeof result.answer === 'string'
-    ? result.answer.replace(/\[S(\d+)\]/g, (citation, index) => Number(index) > 0 && Number(index) <= sources.length ? citation : '')
-    : '';
-  if (!answer.trim()) throw new Error('AI Librarian returned an empty answer. Please try again.');
-  const recommendations = Array.isArray(result.recommendations)
-    ? result.recommendations
-      .filter(recommendation => typeof recommendation === 'string')
-      .map(recommendation => recommendation.replace(/\[S(\d+)\]/g, (citation, index) => Number(index) > 0 && Number(index) <= sources.length ? citation : '').trim())
-      .filter(Boolean)
-      .slice(0, 3)
-    : [];
-  return { answer, recommendations, sources, groundingMetadata, evidenceFound: true };
 }
 
 async function recordQuestionMention(question) {
@@ -726,10 +504,6 @@ chatForm?.addEventListener('submit', async event => {
   if (requestInProgress) return;
   const question = chatInput.value.trim();
   if (!question) return;
-  if (uploadingPdf) {
-    setPdfStatus('Wait until your PDF upload is complete before sending a question.', 'uploading');
-    return;
-  }
   const filters = {};
   const outputType = outputTypeFilter?.value.trim();
   const yearValue = yearFilter?.value.trim();
@@ -750,10 +524,9 @@ chatForm?.addEventListener('submit', async event => {
   const pending = addMessage('assistant', 'Checking relevant RMRDC sources…');
   pending.setAttribute('aria-busy', 'true');
   if (chatSendButton) chatSendButton.disabled = true;
-  if (attachPdfButton) attachPdfButton.disabled = true;
 
   try {
-    const result = await askAILibrarian(question, attachedUserFile, filters, pending.querySelector('.ai-answer-text'));
+    const result = await askAILibrarian(question, filters);
     renderAnswer(pending.querySelector('.ai-answer-text'), result.answer, result.sources);
     renderRecommendations(pending.querySelector('.ai-answer-text'), result.recommendations, result.sources);
     renderRelatedPublications(pending.querySelector('.ai-answer-text'), result.sources);
@@ -786,7 +559,6 @@ chatForm?.addEventListener('submit', async event => {
     requestInProgress = false;
     renderChatHistory();
     if (chatSendButton) chatSendButton.disabled = false;
-    if (attachPdfButton) attachPdfButton.disabled = false;
     chatInput.focus();
   }
 });

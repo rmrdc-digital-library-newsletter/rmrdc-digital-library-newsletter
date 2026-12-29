@@ -78,10 +78,19 @@ async function rmrdcExtractPdfChunks(file, publicationId) {
   return rows;
 }
 
-async function rmrdcIndexPublicationPdf(file, publicationId, statusTarget = null) {
+async function rmrdcIndexPublicationPdf(file, publication, statusTarget = null) {
+  const publicationId = typeof publication === 'string' ? publication : publication?.id;
   if (!window.db || !file || !publicationId) return;
 
   try {
+    if (
+      typeof publication === 'object' &&
+      (publication.is_paid !== false || publication.storage_type !== 'public')
+    ) {
+      setNotice(statusTarget, 'Paid or private publication PDFs are excluded from AI indexing; only public preview access remains.');
+      return;
+    }
+
     setNotice(statusTarget, 'Indexing PDF text for AI Librarian...');
     console.log('Starting deletion of existing chunks for publication:', publicationId);
 
@@ -512,10 +521,10 @@ async function loadRecentPublications() {
         <td>
           <a class="icon-action" href="../viewer.html?id=${pub.id}" title="Open">↗</a>
           <a class="icon-action" href="edit-publication.html?id=${pub.id}" title="Edit">✎</a>
-          ${pub.publication_format === 'pdf' && (pub.pdf_url || pub.pdf_path)
+          ${pub.publication_format === 'pdf' && pub.is_paid === false && pub.storage_type === 'public' && (pub.pdf_url || pub.pdf_path)
             ? `<button class="icon-action" type="button" data-gemini-publication="${pub.id}" title="${pub.gemini_document_name ? 'Retry permanent Gemini File Search sync' : 'Index PDF in permanent Gemini File Search'}">${pub.gemini_document_name ? 'G↻' : 'G+'}</button>`
             : pub.gemini_document_name
-              ? `<button class="icon-action" type="button" data-gemini-delete="${pub.id}" title="Remove stale Gemini File Search document">G×</button>`
+              ? `<button class="icon-action" type="button" data-gemini-delete="${pub.id}" title="Remove Gemini document excluded by the current public-access rules">G×</button>`
               : ''}
           <button class="icon-action" type="button" data-delete-publication="${pub.id}" title="Delete publication">×</button>
         </td>
@@ -1247,6 +1256,36 @@ function setAutoField(id, value) {
   if (!String(el.value || '').trim()) el.value = String(value).trim();
 }
 
+function renderAdminPdfRoleSummaries(fields) {
+  const container = document.getElementById('adminPdfRoleSummaries');
+  if (!container) return;
+  const rows = [
+    ['Sector', fields.sector],
+    ['CapEx range', fields.capex_range],
+    ['Feedstock state', fields.feedstock_state],
+    ['Deal structure', fields.deal_structure],
+    ['Academic abstract', fields.academic_abstract],
+    ['Investor brief', fields.investor_brief],
+    ['Fabricator notes', fields.fabricator_notes]
+  ].filter(([, value]) => typeof value === 'string' && value.trim());
+  container.replaceChildren();
+  if (!rows.length) {
+    container.classList.add('hidden');
+    return;
+  }
+  const heading = document.createElement('strong');
+  heading.textContent = 'AI-generated role summaries — verify against the PDF before saving.';
+  container.append(heading);
+  rows.forEach(([label, value]) => {
+    const paragraph = document.createElement('p');
+    const field = document.createElement('strong');
+    field.textContent = `${label}: `;
+    paragraph.append(field, document.createTextNode(value));
+    container.append(paragraph);
+  });
+  container.classList.remove('hidden');
+}
+
 function cleanAutoText(text = '') {
   return String(text).replace(/\s+/g, ' ').replace(/[•·]/g, ' ').trim();
 }
@@ -1369,6 +1408,15 @@ async function autoFillPublicationDetails() {
       const file = document.getElementById('pdf')?.files?.[0];
       const text = await extractPdfTextAuto(file);
       applyAutoFill({ text, filename: file?.name || '' });
+      const price = Number(document.getElementById('price')?.value || 0);
+      if (document.getElementById('publicAiProcessing')?.checked === true && Number.isFinite(price) && price <= 0 && file) {
+        setAutoFillNotice('Sending the approved public PDF for evidence-grounded extraction...');
+        const fields = await window.RMRDCAdminGemini.extractAdminPdf(file, true);
+        setAutoField('title', fields.title);
+        setAutoField('abstract', fields.academic_abstract);
+        setAutoField('researchAreas', fields.sector);
+        renderAdminPdfRoleSummaries(fields);
+      }
     }
     setAutoFillNotice('Details extracted. Please review and correct fields before uploading.');
   } catch (err) {
@@ -1483,17 +1531,21 @@ publicationForm?.addEventListener('submit', async (e) => {
     const publication = await createPublication(payload);
 
     if (mode === 'pdf' && pdfFile && publication?.id) {
-      setNotice(uploadMessage, 'Publication saved. Adding its PDF to the permanent Gemini File Search Store...');
-      try {
-        await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
-      } catch (geminiError) {
-        geminiIndexFailed = true;
-        console.error('Publication saved, but Gemini File Search indexing failed:', geminiError);
+      if (publication.is_paid === false && publication.storage_type === 'public') {
+        setNotice(uploadMessage, 'Publication saved. Adding its public PDF to the permanent Gemini File Search Store...');
+        try {
+          await window.RMRDCAdminGemini.syncPublication(publication, pdfFile);
+        } catch (geminiError) {
+          geminiIndexFailed = true;
+          console.error('Publication saved, but Gemini File Search indexing failed:', geminiError);
+        }
+      } else {
+        setNotice(uploadMessage, 'Paid or private publication is excluded from Gemini File Search.');
       }
     }
 
     if (mode === 'pdf' && pdfFile && publication?.id) {
-      await rmrdcIndexPublicationPdf(pdfFile, publication.id, uploadMessage);
+      await rmrdcIndexPublicationPdf(pdfFile, publication, uploadMessage);
     }
 
     const emailResult = await notifyMatchingUsers(publication);

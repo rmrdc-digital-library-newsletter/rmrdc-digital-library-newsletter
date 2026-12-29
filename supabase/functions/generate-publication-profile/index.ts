@@ -28,6 +28,35 @@ function cleanStringList(value: unknown, maxItems = 12) {
     : [];
 }
 
+async function verifyStagedGeminiPdf(fileUri: string, apiKey: string) {
+  let url: URL;
+  try {
+    url = new URL(fileUri);
+  } catch {
+    throw new Error("The staged Gemini PDF URI is invalid.");
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "generativelanguage.googleapis.com" ||
+    !/^\/v1beta\/files\/[A-Za-z0-9_-]+$/.test(url.pathname)
+  ) {
+    throw new Error("The staged Gemini PDF URI is invalid.");
+  }
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const response = await fetch(`${url.origin}${url.pathname}?key=${encodeURIComponent(apiKey)}`, {
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!response.ok) throw new Error("The staged Gemini PDF could not be verified.");
+    const file = await response.json();
+    if (file.mimeType !== "application/pdf") throw new Error("The staged Gemini file is not a PDF.");
+    if (file.state === "ACTIVE" && file.uri === fileUri) return;
+    if (file.state !== "PROCESSING") throw new Error("The staged Gemini PDF is not ready for processing.");
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error("The staged Gemini PDF did not finish processing in time.");
+}
+
 function metadataEvidence(metadata: Record<string, unknown>): Record<string, string[]> {
   const text = (key: string) => {
     const value = metadata[key];
@@ -167,6 +196,15 @@ Deno.serve(async req => {
   const body = await req.json().catch(() => null);
   const sourceText = cleanString(body?.source_text, 50000);
   const rawMetadata = body?.metadata && typeof body.metadata === "object" ? body.metadata : {};
+  const declaredPrice = Number(rawMetadata.price ?? 0);
+  if (rawMetadata.public_visibility !== true || !Number.isFinite(declaredPrice) || declaredPrice > 0) {
+    return json(req, { error: "AI profile generation is limited to explicitly approved public documents. Paid or private content is excluded." }, 403);
+  }
+  const fileUri = cleanString(body?.file_uri, 500);
+  const fileMimeType = cleanString(body?.file_mime_type, 100);
+  if ((fileUri && fileMimeType !== "application/pdf") || (!fileUri && fileMimeType)) {
+    return json(req, { error: "A valid staged PDF is required." }, 400);
+  }
   const metadataKeys = [
     "title", "authors", "year", "type", "isbn", "doi", "issn", "publisher", "journal",
     "volume", "issue", "pages", "language", "abstract", "description", "research_significance",
@@ -215,6 +253,7 @@ Deno.serve(async req => {
   };
 
   try {
+  if (fileUri) await verifyStagedGeminiPdf(fileUri, geminiKey);
   const evidence = sourceText.length >= 100
     ? await retrieveEvidence(sourceText)
     : metadataEvidence(metadata);
@@ -247,7 +286,12 @@ ${JSON.stringify(evidence)}`;
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(55000),
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{
+          parts: [
+            { text: prompt },
+            ...(fileUri ? [{ file_data: { mime_type: "application/pdf", file_uri: fileUri } }] : [])
+          ]
+        }],
         generationConfig: {
           temperature: 0.2,
           maxOutputTokens: 3000,
