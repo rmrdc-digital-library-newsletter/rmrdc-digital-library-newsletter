@@ -52,7 +52,7 @@
 .pilot-filter-panel input:focus,.pilot-filter-panel select:focus,.pilot-patent-filters input:focus,.pilot-patent-filters select:focus{border-color:#0f5a2d;outline:3px solid rgba(15,90,45,.13)}
 .pilot-clear-filters{min-height:40px;padding:8px 11px;border:0;background:transparent;color:#0f5a2d;font:inherit;font-size:.77rem;font-weight:800;text-decoration:underline;cursor:pointer}
 .pilot-results-count{margin:16px 0 12px;color:#536b5a;font-size:.8rem;font-weight:700}
-.pilot-deal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.pilot-deal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .pilot-deal-card{overflow:hidden;border:1px solid #dbe5dc;border-radius:16px;background:#f8faf8;box-shadow:0 7px 20px rgba(15,61,36,.07);transition:transform .2s ease,box-shadow .2s ease}
 .pilot-deal-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(15,61,36,.13)}
 .pilot-image-frame{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b4b2a,#2a7950 58%,#c4a64b)}

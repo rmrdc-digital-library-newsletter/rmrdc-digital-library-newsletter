@@ -1,4 +1,42 @@
 (function () {
+  function validatePilotMediaPayload(payload) {
+    const teaser = String(payload?.short_teaser || '').trim();
+    if (teaser.length > 300) throw new Error('The pilot teaser must not exceed 300 characters.');
+    if (!payload?.cover_photo_url) throw new Error('One cover photo is required for every pilot plant.');
+    const gallery = Array.isArray(payload?.gallery_photos) ? payload.gallery_photos : [];
+    if (gallery.length > 3) throw new Error('A pilot plant can include no more than 3 gallery/evidence photos.');
+    const chartKeys = ['unit_economics_per_ton', 'import_substitution_gap', 'three_year_cashflow', 'use_of_funds'];
+    for (const key of chartKeys) {
+      if (payload?.charts_data?.[key] != null && typeof payload.charts_data[key] !== 'object') {
+        throw new Error(`Chart data "${key}" must be structured JSON.`);
+      }
+    }
+    return true;
+  }
+
+  async function resizeImageFile(file, maxWidth = 1600, quality = 0.82) {
+    if (!(file instanceof Blob) || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      throw new Error('Pilot media must be a JPEG, PNG or WebP image.');
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error('A pilot media image must not exceed 8 MB.');
+    }
+    if (typeof createImageBitmap !== 'function') return file;
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxWidth / bitmap.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('The browser could not prepare the pilot image.');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    if (!blob) throw new Error('The pilot image could not be compressed.');
+    return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+  }
+
+  window.RMRDCPilotMediaGuard = { validate: validatePilotMediaPayload, resizeImageFile };
   const button = document.getElementById('importStaticCatalogueBtn');
   const status = document.getElementById('staticCatalogueImportStatus');
   if (!button || !status) return;

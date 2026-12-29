@@ -7,6 +7,15 @@
     "trlLevel": 6,
     "matchScore": 96,
     "status": "Fabricator Quoted",
+    "media": {
+      "hero_photo_url": "/images/pilot-plants/fallback.svg",
+      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "gallery_photos": [
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg"
+      ]
+    },
     "marketMacro": {
       "materialName": "Kenaf, bagasse and sawdust fibres",
       "depositStates": ["Ogun", "Cross River"],
@@ -54,6 +63,15 @@
     "trlLevel": 6,
     "matchScore": 92,
     "status": "Fabricator Quoted",
+    "media": {
+      "hero_photo_url": "/images/pilot-plants/fallback.svg",
+      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "gallery_photos": [
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg"
+      ]
+    },
     "marketMacro": {
       "materialName": "Beneficiated pharmaceutical kaolin",
       "depositStates": ["Bauchi", "Katsina", "Ogun"],
@@ -101,6 +119,15 @@
     "trlLevel": 7,
     "matchScore": 94,
     "status": "Fabricator Quoted",
+    "media": {
+      "hero_photo_url": "/images/pilot-plants/fallback.svg",
+      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "gallery_photos": [
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg",
+        "/images/pilot-plants/fallback.svg"
+      ]
+    },
     "marketMacro": {
       "materialName": "Cassava native starch and high-fructose syrup feedstock",
       "depositStates": ["Benue", "Kogi", "Oyo"],

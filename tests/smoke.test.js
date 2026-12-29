@@ -546,6 +546,51 @@ test('patent catalogue paginates six cards and resets to the first page when sea
   assert.equal(nextButton.disabled, true);
 });
 
+test('pilot deal flow includes SDI, pitchbook, NDA, and private data room integration', () => {
+  const migration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261230000000_pilot_deal_flow.sql'), 'utf8');
+  assert.match(migration, /create table if not exists public\.investor_sdi_mandates/);
+  assert.match(migration, /create table if not exists public\.nda_agreements/);
+  assert.match(migration, /create table if not exists public\.data_room_files/);
+  assert.match(migration, /create table if not exists public\.media_assets/);
+  assert.match(migration, /create table if not exists public\.site_visits/);
+  assert.match(migration, /'nda-data-rooms'/);
+  assert.match(migration, /sign_nda_agreement/);
+  assert.match(migration, /queue_approved_pilot_notifications/);
+
+  const seed = fs.readFileSync(path.join(root, 'supabase', 'seed_pilot_plants.sql'), 'utf8');
+  assert.equal((seed.match(/^  \(\s*$/gm) || []).length, 4);
+  assert.match(seed, /Pharmaceutical and Industrial Grade Talc Beneficiation Pilot Plant/);
+  assert.match(seed, /Kaolin Beneficiation Pilot Plant/);
+  assert.match(seed, /Modular Solar Cassava Dryer Pilot Plant/);
+  assert.match(seed, /Bio-Waste to Biogas Reactor Unit/);
+
+  const deals = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'deals.json'), 'utf8'));
+  assert.equal(deals.length, 3);
+  for (const deal of deals) {
+    assert.equal(deal.media.hero_photo_url, '/images/pilot-plants/fallback.svg');
+  }
+
+  const dealScript = fs.readFileSync(path.join(root, 'public', 'js', 'deal-engine.js'), 'utf8');
+  assert.match(dealScript, /Active SDI Mandate/);
+  assert.match(dealScript, /Open Pitch Book/);
+  assert.match(dealScript, /Digital NDA & Data Room/);
+  assert.match(dealScript, /page-flip@2\.0\.7/);
+  assert.match(dealScript, /sign_nda_agreement/);
+
+  const dealStyles = fs.readFileSync(path.join(root, 'public', 'css', 'deal-engine.css'), 'utf8');
+  assert.match(dealStyles, /\.deals-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(dealStyles, /\.deal-card-cover\{position:relative;aspect-ratio:16\/10/);
+
+  const ndaFunction = fs.readFileSync(path.join(root, 'supabase', 'functions', 'nda-data-room', 'index.ts'), 'utf8');
+  assert.match(ndaFunction, /createSignedUrl\(file\.storage_path, 900\)/);
+  assert.match(ndaFunction, /An NDA signature is required/);
+
+  const mediaGuard = fs.readFileSync(path.join(root, 'public', 'js', 'admin-static-catalogue-import.js'), 'utf8');
+  assert.match(mediaGuard, /resizeImageFile/);
+  assert.match(mediaGuard, /300 characters/);
+  assert.match(mediaGuard, /gallery_photos/);
+});
+
 test('GA4 activates with its configured ID and emits only allowlisted event names', () => {
   const script = fs.readFileSync(path.join(root, 'public', 'js', 'privacy-analytics.js'), 'utf8');
   const measurementIdMatch = script.match(/const GA_MEASUREMENT_ID = "(G-[A-Z0-9]{6,})";/);
@@ -1449,6 +1494,8 @@ test('selected portal login copy and registration links match the chosen workspa
     fs.readFileSync(path.join(root, 'public', 'js', 'user-auth.js'), 'utf8')
   ]) {
     assert.doesNotMatch(authScript, /Discover research-backed opportunities and manage your investment interests/);
+    assert.doesNotMatch(authScript, /Access your saved publications, research interests and library updates/);
+    assert.doesNotMatch(authScript, /Find technology opportunities and manage fabrication collaboration requests/);
   }
   const portals = [
     ['library_user', 'User Dashboard', 'Sign in to your dashboard', 'subscribe.html?tab=register&role=library_user'],

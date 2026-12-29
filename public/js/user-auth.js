@@ -23,7 +23,6 @@ const portalDetails = {
     system: 'RMRDC User Dashboard',
     kicker: 'USER DASHBOARD ACCESS',
     title: 'Sign in to your dashboard',
-    description: 'Access your saved publications, research interests and library updates.',
     registerText: 'Create an account',
     registerHref: 'subscribe.html?tab=register&role=library_user'
   },
@@ -49,7 +48,6 @@ const portalDetails = {
     system: 'RMRDC Fabricator Workspace',
     kicker: 'FABRICATOR PORTAL ACCESS',
     title: 'Sign in to your fabricator portal',
-    description: 'Find technology opportunities and manage fabrication collaboration requests.',
     registerText: 'Create a fabricator account',
     registerHref: 'subscribe.html?tab=register&role=fabricator'
   }
