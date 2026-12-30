@@ -8,12 +8,12 @@
     "matchScore": 96,
     "status": "Fabricator Quoted",
     "media": {
-      "hero_photo_url": "/images/pilot-plants/fallback.svg",
-      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "hero_photo_url": "/images/pilot-plants/hammer-mill-pilot.jpg",
+      "cover_photo_url": "/images/pilot-plants/hammer-mill-pilot.jpg",
       "gallery_photos": [
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg"
+        "/images/pilot-plants/hammer-mill-pilot.jpg",
+        "/images/pilot-plants/socket-pilot.jpg",
+        "/images/pilot-plants/spray-dryer-pilot.png"
       ]
     },
     "marketMacro": {
@@ -64,12 +64,12 @@
     "matchScore": 92,
     "status": "Fabricator Quoted",
     "media": {
-      "hero_photo_url": "/images/pilot-plants/fallback.svg",
-      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "hero_photo_url": "/images/pilot-plants/kaolin-pilot.jpg",
+      "cover_photo_url": "/images/pilot-plants/kaolin-pilot.jpg",
       "gallery_photos": [
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg"
+        "/images/pilot-plants/kaolin-pilot-assembly.jpg",
+        "/images/pilot-plants/kaolin-pilot-output.jpg",
+        "/images/pilot-plants/kaolin-pilot-lab.jpg"
       ]
     },
     "marketMacro": {
@@ -120,12 +120,12 @@
     "matchScore": 94,
     "status": "Fabricator Quoted",
     "media": {
-      "hero_photo_url": "/images/pilot-plants/fallback.svg",
-      "cover_photo_url": "/images/pilot-plants/fallback.svg",
+      "hero_photo_url": "/images/pilot-plants/cassava-dryer.jpg",
+      "cover_photo_url": "/images/pilot-plants/cassava-dryer.jpg",
       "gallery_photos": [
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg",
-        "/images/pilot-plants/fallback.svg"
+        "/images/pilot-plants/cassava-dryer-assembly.jpg",
+        "/images/pilot-plants/cassava-dryer-output.jpg",
+        "/images/pilot-plants/cassava-dryer-lab.jpg"
       ]
     },
     "marketMacro": {

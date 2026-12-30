@@ -567,7 +567,9 @@ test('pilot deal flow includes SDI, pitchbook, NDA, and private data room integr
   const deals = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'deals.json'), 'utf8'));
   assert.equal(deals.length, 3);
   for (const deal of deals) {
-    assert.equal(deal.media.hero_photo_url, '/images/pilot-plants/fallback.svg');
+    assert.match(deal.media.hero_photo_url, /^\/images\/pilot-plants\/.+/);
+    assert.match(deal.media.cover_photo_url, /^\/images\/pilot-plants\/.+/);
+    assert.equal(deal.media.gallery_photos.length, 3);
   }
 
   const dealScript = fs.readFileSync(path.join(root, 'public', 'js', 'deal-engine.js'), 'utf8');

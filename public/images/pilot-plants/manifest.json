@@ -1,0 +1,15 @@
+{
+  "source": "Raw Materials Research and Development Council of Nigeria official project website",
+  "sourceUrl": "https://www.rmrdc.gov.ng/",
+  "assets": {
+    "talc-pilot.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=20",
+    "kaolin-pilot.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=44",
+    "cassava-dryer.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=50",
+    "cassava-bioethanol-lab.png": "https://www.rmrdc.gov.ng/project-details.php?id=86",
+    "hammer-mill-pilot.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=65",
+    "socket-pilot.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=52",
+    "spray-dryer-pilot.png": "https://www.rmrdc.gov.ng/project-details.php?id=54",
+    "phytomachine-pilot.jpg": "https://www.rmrdc.gov.ng/project-details.php?id=63",
+    "rmrdc-plant-complex.jpg": "https://www.rmrdc.gov.ng/"
+  }
+}
