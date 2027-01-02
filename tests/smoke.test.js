@@ -599,6 +599,11 @@ test('pilot deal flow includes SDI, pitchbook, NDA, and private data room integr
   assert.match(dealStyles, /\.deals-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(dealStyles, /\.deal-card-cover\{position:relative;aspect-ratio:16\/10/);
 
+  const bookStyles = fs.readFileSync(path.join(root, 'public', 'css', 'pilot-book.css'), 'utf8');
+  assert.match(bookStyles, /\.pilot-book-body\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(bookStyles, /\.pilot-book-shell\s*\{[^}]*min-height:\s*clamp\(440px/);
+  assert.match(bookStyles, /\.pilot-book-shell\s*\{[^}]*box-sizing:\s*border-box/s);
+
   const ndaFunction = fs.readFileSync(path.join(root, 'supabase', 'functions', 'nda-data-room', 'index.ts'), 'utf8');
   assert.match(ndaFunction, /createSignedUrl\(file\.storage_path, 900\)/);
   assert.match(ndaFunction, /is_data_room_admin/);
@@ -848,8 +853,8 @@ test('homepage links to the standalone patent catalog', async () => {
   const bookStylesResponse = await fetch(new URL('/css/pilot-book.css', baseUrl));
   assert.equal(bookStylesResponse.status, 200);
   const bookStyles = await bookStylesResponse.text();
-  assert.match(bookStyles, /\.pilot-book-main\s*\{[^}]*height:\s*calc\(100svh - 68px\)/);
-  assert.match(bookStyles, /\.pilot-book-shell\s*\{[^}]*flex:\s*1 1 auto/);
+  assert.match(bookStyles, /\.pilot-book-main\s*\{[^}]*min-height:\s*calc\(100svh - 68px\)/);
+  assert.match(bookStyles, /\.pilot-book-shell\s*\{[^}]*flex:\s*0 0 auto/);
   assert.match(bookStyles, /\.pilot-book-stage\s*\{[^}]*width:\s*100%/);
   const dataRoomPageResponse = await fetch(new URL('/admin/pilot-data-room.html', baseUrl));
   assert.equal(dataRoomPageResponse.status, 200);

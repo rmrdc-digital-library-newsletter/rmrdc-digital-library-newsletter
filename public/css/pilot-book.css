@@ -12,7 +12,8 @@
 .pilot-book-body {
   min-height: 100svh;
   margin: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #e9eee7;
   color: var(--book-ink);
   font-family: Inter, system-ui, sans-serif;
@@ -68,7 +69,7 @@
 .pilot-book-main {
   display: flex;
   width: 100%;
-  height: calc(100svh - 68px);
+  min-height: calc(100svh - 68px);
   box-sizing: border-box;
   flex-direction: column;
   gap: 8px;
@@ -121,8 +122,12 @@
 .pilot-book-shell {
   display: flex;
   width: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
+  max-width: 1200px;
+  height: clamp(440px, calc(100svh - 220px), 780px);
+  min-height: clamp(440px, calc(100svh - 220px), 780px);
+  box-sizing: border-box;
+  align-self: center;
+  flex: 0 0 auto;
   flex-direction: column;
   padding: 8px 10px 6px;
   border: 1px solid #244e38;
@@ -139,7 +144,9 @@
   min-height: 0;
   flex: 1 1 auto;
   overflow: hidden;
-  background: #e8dfc7;
+  background:
+    radial-gradient(ellipse at 75% 50%, rgba(52, 104, 71, .35), transparent 58%),
+    linear-gradient(90deg, #0c2e1d, #153f2a 52%, #0c2e1d);
   box-shadow: 0 5px 13px rgba(0, 0, 0, .2);
 }
 
@@ -266,7 +273,7 @@
 
 .pilot-book-cover-image {
   position: relative;
-  min-height: 0;
+  min-height: 150px;
   flex: 1 1 auto;
   overflow: hidden;
   background: #dce5dc;
@@ -532,7 +539,7 @@
   }
 
   .pilot-book-main {
-    height: calc(100svh - 58px);
+    min-height: calc(100svh - 58px);
     gap: 6px;
     padding: 8px 8px 7px;
   }
@@ -547,6 +554,7 @@
   }
 
   .pilot-book-shell {
+    min-height: 440px;
     padding: 5px 5px 4px;
     border-radius: 8px;
   }
