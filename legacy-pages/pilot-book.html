@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RMRDC Pilot Opportunity Brief</title>
+  <meta name="description" content="Read the RMRDC pilot opportunity brief and continue to its investor data room."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/css/pilot-book.css"/>
+</head>
+<body class="pilot-book-body">
+  <header class="pilot-book-topbar">
+    <a class="pilot-book-brand" href="/" aria-label="RMRDC home">
+      <img src="/assets/rmrdc-logo.png" alt=""/>
+      <span>RMRDC <small>Commercial Pilot Opportunities</small></span>
+    </a>
+    <a class="pilot-book-back" href="/#pilot-directory">All opportunities</a>
+  </header>
+  <main class="pilot-book-main">
+    <div class="pilot-book-heading">
+      <div>
+        <p class="pilot-book-eyebrow">Investor opportunity brief</p>
+        <h1 data-pilot-book-title>RMRDC Pilot Opportunity</h1>
+        <p data-pilot-book-intro>Explore the public project summary, then continue to the data room when ready.</p>
+      </div>
+    </div>
+    <p class="pilot-book-status" data-book-status role="status" aria-live="polite">Loading opportunity brief…</p>
+    <section class="pilot-book-shell" aria-label="Interactive opportunity pitch book">
+      <div class="pilot-book-stage" id="pilotBookStage"></div>
+      <nav class="pilot-book-controls" aria-label="Pitch book pages">
+        <button type="button" data-book-prev disabled>Previous</button>
+        <span data-book-position>Preparing book…</span>
+        <button type="button" data-book-next disabled>Next</button>
+      </nav>
+    </section>
+    <p class="pilot-book-help">Turn pages with the controls, your arrow keys, or a swipe on touch screens.</p>
+  </main>
+  <script src="/js/pilot-media.js"></script>
+  <script src="/js/pilot-book.js"></script>
+</body>
+</html>

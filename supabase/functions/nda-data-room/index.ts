@@ -30,6 +30,10 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser();
   if (authError || !authData.user) return json({ error: "Invalid or expired session." }, 401);
 
+  const { data: isAdmin, error: roleError } = await userClient.rpc("is_data_room_admin");
+  if (roleError) return json({ error: "Data room access could not be verified." }, 503);
+  if (isAdmin !== true) return json({ error: "Admin or editor access is required." }, 403);
+
   let body: { fileId?: string };
   try {
     body = await request.json();
@@ -44,14 +48,6 @@ Deno.serve(async (request) => {
     .eq("id", body.fileId)
     .maybeSingle();
   if (fileError || !file) return json({ error: "Data room file not found." }, 404);
-
-  const { data: nda, error: ndaError } = await userClient
-    .from("nda_agreements")
-    .select("id")
-    .eq("investor_id", authData.user.id)
-    .eq("research_output_id", file.research_output_id)
-    .maybeSingle();
-  if (ndaError || !nda) return json({ error: "An NDA signature is required." }, 403);
 
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json({ error: "Data room service is not configured." }, 503);

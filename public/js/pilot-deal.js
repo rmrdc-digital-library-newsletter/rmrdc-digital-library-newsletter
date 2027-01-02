@@ -14,7 +14,16 @@
     status.hidden = false;
   }
 
+  function mediaFor(deal) {
+    return window.RMRDCPilotMedia?.forDeal(deal) || {
+      src: "/images/pilot-plants/fallback.svg",
+      alt: `Illustrative placeholder for ${deal.title}.`,
+      note: ""
+    };
+  }
+
   function renderDeal(deal) {
+    const media = mediaFor(deal);
     document.title = `${deal.title} | RMRDC Pilot Deal & Data Room`;
     content.innerHTML = `
       <header class="pilot-deal-hero">
@@ -23,7 +32,9 @@
           <h2>${escapeHtml(deal.title)}</h2>
           <p class="pilot-deal-patent">Patent reference: ${escapeHtml(deal.patent)}</p>
         </div>
-        <img src="${escapeHtml(deal.img)}" alt="${escapeHtml(deal.title)} pilot facility"/>
+        <figure class="pilot-deal-hero-media">
+          <img data-pilot-image src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt)}"/>
+        </figure>
       </header>
       <div class="pilot-deal-metric-grid" aria-label="Opportunity metrics">
         <div class="pilot-deal-metric"><span>Estimated CapEx</span><strong>${escapeHtml(deal.capex)}</strong></div>
@@ -41,7 +52,7 @@
             <div class="pilot-deal-detail"><span>Buyer / validation status</span><strong>${escapeHtml(deal.loiStatus)}</strong></div>
           </dl>
         </section>
-        <section class="pilot-deal-panel" aria-labelledby="pilotDealRoomTitle">
+        <section class="pilot-deal-panel" id="investor-data-room" aria-labelledby="pilotDealRoomTitle">
           <h3 id="pilotDealRoomTitle">Investor data room</h3>
           <ul class="pilot-deal-files">
             <li><span aria-hidden="true">▣</span> Lab assays <strong>Locked</strong></li>
@@ -49,12 +60,13 @@
             <li><span aria-hidden="true">▣</span> Equipment quotes <strong>Locked</strong></li>
             <li><span aria-hidden="true">▣</span> Buyer letters of intent <strong>Locked</strong></li>
           </ul>
-          <p class="pilot-deal-access-note">Restricted diligence files are not displayed here. Sign in to the Investor Portal to request authorized access.</p>
-          <a class="pilot-deal-access-link" href="/login.html?role=investor">Continue to Investor Portal</a>
+          <p class="pilot-deal-access-note">The categorized Data Room preview is restricted to RMRDC administrators and editors.</p>
+          <a class="pilot-deal-access-link" href="/admin/pilot-data-room.html?deal=${encodeURIComponent(deal.id)}">View Data Room</a>
         </section>
       </div>`;
     status.hidden = true;
     content.hidden = false;
+    window.RMRDCPilotMedia?.bindImages(content);
   }
 
   async function loadDeal() {

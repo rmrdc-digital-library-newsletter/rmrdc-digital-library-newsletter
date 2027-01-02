@@ -40,6 +40,17 @@
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
+  function mediaFor(deal) {
+    return window.RMRDCPilotMedia?.forDeal(deal) || {
+      src: "/images/pilot-plants/fallback.svg",
+      alt: `Illustrative placeholder for ${deal?.title || "RMRDC pilot opportunity"}.`,
+      note: ""
+    };
+  }
+  function imageMarkup(deal, loading = "lazy", fetchPriority = "") {
+    const media = mediaFor(deal);
+    return `<img data-pilot-image src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt)}" loading="${loading}"${fetchPriority ? ` fetchpriority="${fetchPriority}"` : ""}/>`;
+  }
   let data;
   let updateIndex = 0;
   let drawerReturnFocus = null;
@@ -93,7 +104,11 @@
   }
 
   function attachImageFallbacks(container) {
-    container.querySelectorAll(".pilot-image-frame img").forEach(image => {
+    if (window.RMRDCPilotMedia?.bindImages) {
+      window.RMRDCPilotMedia.bindImages(container);
+      return;
+    }
+    container.querySelectorAll("[data-pilot-image]").forEach(image => {
       image.addEventListener("error", () => {
         image.hidden = true;
         image.closest(".pilot-image-frame")?.classList.add("is-image-fallback");
@@ -117,7 +132,7 @@
     selectors.mainUpdate.innerHTML = `
       <article class="pilot-update-feature${animate ? " is-entering" : ""}" data-slide-direction="${direction}">
         <div class="pilot-image-frame pilot-update-image">
-          <img src="${escapeHtml(update.img)}" alt="${escapeHtml(update.headline)}" fetchpriority="high"/>
+          ${imageMarkup(deal, "eager", "high")}
           <div class="pilot-image-fallback" aria-hidden="true"><span>RMRDC PILOT PLANT</span><b>${escapeHtml(deal?.patent || "RMRDC")}</b></div>
         </div>
         <div class="pilot-update-copy">
@@ -183,7 +198,7 @@
     selectors.dealGrid.innerHTML = deals.map(deal => `
       <article class="pilot-deal-card">
         <div class="pilot-image-frame pilot-deal-image">
-          <img src="${escapeHtml(deal.img)}" alt="${escapeHtml(deal.title)} pilot plant" loading="lazy"/>
+          ${imageMarkup(deal)}
           <div class="pilot-image-fallback" aria-hidden="true"><span>RMRDC PILOT PLANT</span><b>${escapeHtml(deal.patent)}</b></div>
           <span class="pilot-patent-badge">${escapeHtml(deal.patent)}</span>
         </div>
@@ -196,7 +211,10 @@
             <div><dt>Gross Margin</dt><dd>${escapeHtml(deal.margin)}</dd></div>
             <div><dt>Payback</dt><dd>${escapeHtml(deal.payback)}</dd></div>
           </dl>
-          <a class="pilot-view-deal" href="/pilot-deal.html?deal=${encodeURIComponent(deal.id)}" data-open-deal="${escapeHtml(deal.id)}" data-recommender-title="${escapeHtml(deal.title)}">View Deal &amp; Data Room <span aria-hidden="true">→</span></a>
+          <div class="pilot-card-actions">
+            <a class="pilot-open-book" href="/pilot-book.html?deal=${encodeURIComponent(deal.id)}">Open Pitch Book</a>
+            <a class="pilot-view-deal" href="/admin/pilot-data-room.html?deal=${encodeURIComponent(deal.id)}">View Data Room <span aria-hidden="true">→</span></a>
+          </div>
         </div>
       </article>`).join("");
     attachImageFallbacks(selectors.dealGrid);

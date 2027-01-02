@@ -1,0 +1,32 @@
+{
+  "demo-laboratory.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69",
+    "license": "Unsplash License",
+    "illustrative": true
+  },
+  "demo-industrial-plant.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1565793298595-6a879b1d9492",
+    "license": "Unsplash License",
+    "illustrative": true
+  },
+  "demo-chemical-engineer.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158",
+    "license": "Unsplash License",
+    "illustrative": true
+  },
+  "demo-factory-floor.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758",
+    "license": "Unsplash License",
+    "illustrative": true
+  },
+  "demo-process-engineer.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1581092795360-fd1ca04f0952",
+    "license": "Unsplash License",
+    "illustrative": true
+  },
+  "demo-machinery.jpg": {
+    "sourceUrl": "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122",
+    "license": "Unsplash License",
+    "illustrative": true
+  }
+}

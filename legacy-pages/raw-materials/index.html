@@ -73,6 +73,31 @@
   </div>
 </section>
 
+<section class="container raw-material-trade-card" aria-labelledby="rawMaterialTradeTitle">
+  <div class="raw-material-trade-heading">
+    <span class="section-tag">Nigeria Raw-Material Intelligence</span>
+    <h2 id="rawMaterialTradeTitle">Trade flows by commodity</h2>
+    <p>Check Nigeria’s annual imports and exports by product HS code, then consult NGSA maps for geological context.</p>
+  </div>
+  <form class="raw-material-trade-search" id="rawMaterialTradeForm">
+    <div class="trade-code-field"><label for="tradeHsInput">Product HS code (2–6 digits)</label><input id="tradeHsInput" inputmode="numeric" maxlength="6" placeholder="e.g. 250700" value="250700" required /></div>
+    <div class="trade-year-field"><label for="tradeYear">Year</label><select id="tradeYear"><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option></select></div>
+    <button id="tradeSearchButton" class="btn btn-primary" type="submit">Load trade data</button>
+    <small id="tradeResultState" role="status" aria-live="polite">Annual trade figures; not live shipment data.</small>
+  </form>
+  <div id="tradeResult" class="raw-material-trade-results" hidden>
+    <article><small>HS commodity code</small><strong id="tradeHsCode"></strong></article>
+    <article><small>Imports · USD</small><strong id="tradeImports"></strong><small id="tradeImportQuantity"></small></article>
+    <article><small>Exports · USD</small><strong id="tradeExports"></strong><small id="tradeExportQuantity"></small></article>
+    <nav class="raw-material-trade-sources" aria-label="Trade and geological data sources">
+      <a href="https://comtradeapi.un.org/" target="_blank" rel="noopener noreferrer">UN Comtrade API</a>
+      <a href="https://nigerianstat.gov.ng/elibrary" target="_blank" rel="noopener noreferrer">NBS Foreign Trade reports</a>
+      <a href="https://ngsa.gov.ng/geological-maps/" target="_blank" rel="noopener noreferrer">NGSA resource maps</a>
+    </nav>
+    <small class="raw-material-trade-note">UN Comtrade provides product-level trade statistics. NBS reports are linked for comparison but are not automatically fetched. Trade records do not identify deposits, reserves, or local supply.</small>
+  </div>
+</section>
+
 <main class="container" id="materials">
   <section class="profile-type-grid two-only">
     <button class="profile-type-card active" data-category="mineral">
@@ -117,6 +142,7 @@
 <script src="minerals.js"></script>
 <script src="storage.js"></script>
 <script src="app.js"></script>
+<script src="../js/raw-material-trade.js"></script>
 
   <script src="../js/site-menu.js"></script>
 <script src="../js/config.js"></script>

@@ -60,6 +60,10 @@ const PAGE_METADATA: Record<string, PageMetadata> = {
     title: "RMRDC Pilot Deal & Data Room",
     description: "Review public details for an RMRDC pilot opportunity and request authorized access to its investor data room."
   },
+  "/pilot-book.html": {
+    title: "RMRDC Pilot Opportunity Brief",
+    description: "Read a public RMRDC pilot opportunity brief and continue to its investor data room."
+  },
   "/patent-catalog.html": {
     title: "RMRDC Patent and Technology Catalogue",
     description: "Search RMRDC patent records by title, patent number, sector and industrial relevance."

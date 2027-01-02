@@ -26,6 +26,7 @@ const staticCatalogueImporter = fs.readFileSync(
 );
 const adminGeminiScript = fs.readFileSync(path.join(root, 'public', 'js', 'admin-gemini.js'), 'utf8');
 const viewerScript = fs.readFileSync(path.join(root, 'public', 'js', 'viewer.js'), 'utf8');
+const pilotMediaScript = fs.readFileSync(path.join(root, 'public', 'js', 'pilot-media.js'), 'utf8');
 const kpisScript = fs.readFileSync(path.join(root, 'js', 'kpis.js'), 'utf8');
 const startPdfUpload = require(path.join(root, 'netlify', 'functions', 'start-pdf-upload.js'));
 const startAdminGeminiUpload = require(path.join(root, 'netlify', 'functions', 'start-admin-gemini-upload.js'));
@@ -91,6 +92,19 @@ test.after(async () => {
     once(server, 'exit'),
     new Promise(resolve => setTimeout(resolve, 3000))
   ]);
+});
+
+test('pilot media uses official images only for matching RMRDC catalogue entries', () => {
+  const window = {};
+  vm.runInNewContext(pilotMediaScript, { window });
+  const media = window.RMRDCPilotMedia;
+  assert.equal(media.forDeal({ id: 'patent-catalog-15' }).src, '/images/pilot-plants/copper-sulphate-pilot.png');
+  assert.equal(media.forDeal({ id: 'patent-catalog-15' }).note, '');
+  assert.equal(media.forDeal({ id: 'patent-catalog-21' }).src, '/images/pilot-plants/moringa-pilot.jpg');
+  assert.equal(media.forDeal({ id: 'patent-catalog-34', isPatentRecord: true, title: '10 Tons/Day Hydrated Lime Plant' }).isReference, true);
+  assert.equal(media.forDeal({ id: 'kaolin-01' }).src, '/images/pilot-plants/kaolin-pilot.jpg');
+  assert.equal(media.forDeal({ id: 'chitosan-02' }).src, '/images/pilot-plants/demo-laboratory.jpg');
+  assert.equal(media.forDeal({ id: 'rice-husk-06' }).src, '/images/pilot-plants/demo-chemical-engineer.jpg');
 });
 
 function createLoginPage(search) {
@@ -574,7 +588,9 @@ test('pilot deal flow includes SDI, pitchbook, NDA, and private data room integr
 
   const dealScript = fs.readFileSync(path.join(root, 'public', 'js', 'deal-engine.js'), 'utf8');
   assert.match(dealScript, /Active SDI Mandate/);
-  assert.match(dealScript, /Open Pitch Book/);
+  assert.match(dealScript, /Pitch Book currently closed/);
+  assert.match(dealScript, /Data Room currently closed/);
+  assert.match(dealScript, /Investor access is disabled pending RMRDC review/);
   assert.match(dealScript, /Digital NDA & Data Room/);
   assert.match(dealScript, /page-flip@2\.0\.7/);
   assert.match(dealScript, /sign_nda_agreement/);
@@ -585,7 +601,59 @@ test('pilot deal flow includes SDI, pitchbook, NDA, and private data room integr
 
   const ndaFunction = fs.readFileSync(path.join(root, 'supabase', 'functions', 'nda-data-room', 'index.ts'), 'utf8');
   assert.match(ndaFunction, /createSignedUrl\(file\.storage_path, 900\)/);
-  assert.match(ndaFunction, /An NDA signature is required/);
+  assert.match(ndaFunction, /is_data_room_admin/);
+  assert.match(ndaFunction, /Admin or editor access is required/);
+
+  const accessMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261230130000_admin_only_pilot_data_room.sql'), 'utf8');
+  assert.match(accessMigration, /create or replace function public\.is_data_room_admin/);
+  assert.match(accessMigration, /Admins and editors manage private data room files/);
+  assert.match(accessMigration, /Admins and editors read private NDA room objects/);
+  assert.match(accessMigration, /revoke execute on function public\.sign_nda_agreement/);
+
+  const privateRoom = fs.readFileSync(path.join(root, 'legacy-pages', 'admin', 'pilot-data-room.html'), 'utf8');
+  assert.match(privateRoom, /name="robots" content="noindex,nofollow"/);
+  assert.match(privateRoom, /no sign-in required/i);
+  assert.match(privateRoom, /data-room-notice/);
+  assert.match(privateRoom, /Confidential investor documents remain restricted/);
+  assert.doesNotMatch(privateRoom, /platform-auth\.js|supabase-client\.js/);
+  assert.match(privateRoom, /pilot-data-room\.js/);
+  const privateRoomScript = fs.readFileSync(path.join(root, 'public', 'js', 'pilot-data-room.js'), 'utf8');
+  assert.doesNotMatch(privateRoomScript, /guardPage|RMRDCAuth/);
+  assert.match(privateRoomScript, /Not provided in the current pilot record/);
+  assert.match(privateRoomScript, /id: "demo-natural-fibre-panels"/);
+  assert.match(privateRoomScript, /title: "01 · Business Model"/);
+  assert.match(privateRoomScript, /title: "02 · Import Substitution"/);
+  assert.match(privateRoomScript, /title: "10 · NDA & Evidence Vault"/);
+  assert.match(privateRoomScript, /title: "10 · NDA & Investor Access"/);
+  assert.match(privateRoomScript, /title: "05 · Trade & Raw Materials"/);
+  assert.match(privateRoomScript, /title: "06 · Pilot Evidence & Media"/);
+  assert.match(privateRoomScript, /function patentChaptersFor\(deal\)/);
+  assert.match(privateRoomScript, /media\?\.isReference \? `<figure class="pilot-room-cover-image">/);
+  assert.match(privateRoomScript, /src="\$\{escapeHtml\(media\.src\)\}" alt="\$\{escapeHtml\(media\.alt\)\}"/);
+  assert.match(privateRoomScript, /isPatentRecord: true/);
+  assert.match(privateRoomScript, /data\.patentCatalog/);
+  assert.match(privateRoomScript, /patent-catalog-\$\{record\.sn\}/);
+  assert.match(privateRoomScript, /function tradeReferenceMarkup\(deal\)/);
+  assert.match(privateRoomScript, /function ngsaMapMarkup\(\)/);
+  assert.match(privateRoomScript, /function bindTradePanels\(container\)/);
+  assert.match(privateRoomScript, /\/api\/raw-materials\/trade/);
+  assert.match(privateRoomScript, /RMRDC-approved NDA agreement for review and signature/);
+  assert.match(privateRoomScript, /Pilot-plant walkthrough video and operating footage/);
+  assert.match(privateRoomScript, /Login \/ Sign up to view full data room/);
+  assert.match(privateRoomScript, /creating an account does not sign the NDA or automatically unlock confidential documents/i);
+  assert.match(privateRoomScript, /This demo's figures, charts, map and statuses are illustrative/);
+  assert.match(privateRoomScript, /figures are not independently validated/);
+  assert.match(privateRoomScript, /function importChart\(\)/);
+  assert.match(privateRoomScript, /const ngsaStateMaps = \[/);
+  assert.match(privateRoomScript, /function loadTradeData\(panel\)/);
+  assert.match(privateRoomScript, /nigerianstat\.gov\.ng\/elibrary/);
+  assert.match(privateRoomScript, /ngsa\.gov\.ng\/geological-maps/);
+  assert.doesNotMatch(privateRoomScript, /NISSRAMP|nissramp/);
+  assert.match(privateRoomScript, /DEMO mode · all Natural Fibre Composite Panels figures and scenarios are illustrative/);
+  assert.match(privateRoomScript, /showCover: false/);
+  assert.match(privateRoomScript, /if \(!stage\.isConnected\)/);
+  assert.match(privateRoomScript, /confidential investor files remain restricted/i);
+  assert.doesNotMatch(privateRoomScript, /public\/data\/deals\.json/);
 
   const mediaGuard = fs.readFileSync(path.join(root, 'public', 'js', 'admin-static-catalogue-import.js'), 'utf8');
   assert.match(mediaGuard, /resizeImageFile/);
@@ -698,11 +766,14 @@ test('homepage links to the standalone patent catalog', async () => {
   assert.equal(scriptResponse.status, 200);
   const script = await scriptResponse.text();
   assert.match(script, /fetch\("\/api\/rmrdc-pilot-data"/);
+  assert.match(script, /href="\/pilot-book\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}"/);
+  assert.doesNotMatch(script, /data-open-pitch|pilot-book-stage|page-flip@2\.0\.7/);
   assert.doesNotMatch(script, /renderPatents|togglePatentCatalog|patentCatalogGrid/);
   assert.match(script, /pilot-update-sector.*escapeHtml\(deal\?\.sector/);
   assert.match(script, /Update: \$\{escapeHtml\(item\.badge\)\}/);
   assert.match(script, /target\.hasAttribute\("data-open-deal"\)\s*&&\s*!target\.matches\("a\.pilot-view-deal"\)/);
-  assert.match(script, /href="\/pilot-deal\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}"/);
+  assert.match(script, /class="pilot-view-deal" href="\/admin\/pilot-data-room\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}">View Data Room/);
+  assert.doesNotMatch(script, /class="pilot-view-deal" href="\/pilot-deal\.html/);
   assert.match(script, /target\.hasAttribute\("data-open-alerts"\)\) \{\s*openAlerts\(\)/);
   assert.match(html, /data-open-alerts[^>]*>Unlock Data Room/);
   assert.match(html, /data-open-alerts>Sign In for Alerts/);
@@ -721,17 +792,83 @@ test('homepage links to the standalone patent catalog', async () => {
   assert.match(pilotStyles, /pilot-update-enter-left \.38s linear/);
   assert.match(pilotStyles, /prefers-reduced-motion:reduce[\s\S]*pilot-update-feature\.is-entering/);
   assert.equal(fs.readFileSync(path.join(root, 'js', 'pilot-plants.js'), 'utf8'), script);
+  assert.match(script, /class="pilot-view-deal" href="\/admin\/pilot-data-room\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}">View Data Room/);
+  assert.doesNotMatch(script, /class="pilot-view-deal" href="\/pilot-deal\.html/);
   assert.equal(fs.readFileSync(path.join(root, 'public', 'css', 'pilot-plants.css'), 'utf8'), pilotStyles);
+  const mediaScriptResponse = await fetch(new URL('/js/pilot-media.js', baseUrl));
+  assert.equal(mediaScriptResponse.status, 200);
+  const mediaScript = await mediaScriptResponse.text();
+  assert.match(mediaScript, /kaolin-pilot\.jpg/);
+  assert.match(mediaScript, /talc-pilot\.jpg/);
+  for (const imagePath of [
+    '/images/pilot-plants/kaolin-pilot.jpg',
+    '/images/pilot-plants/talc-pilot.jpg',
+    '/images/pilot-plants/demo-laboratory.jpg',
+    '/images/pilot-plants/demo-industrial-plant.jpg',
+    '/images/pilot-plants/demo-chemical-engineer.jpg',
+    '/images/pilot-plants/demo-factory-floor.jpg',
+    '/images/pilot-plants/demo-process-engineer.jpg',
+    '/images/pilot-plants/demo-machinery.jpg',
+    '/images/pilot-plants/fallback.svg'
+  ]) {
+    const imageResponse = await fetch(new URL(imagePath, baseUrl));
+    assert.equal(imageResponse.status, 200, `${imagePath} should be served`);
+  }
   const dealPageResponse = await fetch(new URL('/pilot-deal.html?deal=kaolin-01', baseUrl));
   assert.equal(dealPageResponse.status, 200);
   const dealPage = await dealPageResponse.text();
   assert.match(dealPage, /id="pilotDealContent"/);
+  assert.match(dealPage, /js\/pilot-media\.js/);
   const dealPageScriptResponse = await fetch(new URL('/js/pilot-deal.js', baseUrl));
   assert.equal(dealPageScriptResponse.status, 200);
   const dealPageScript = await dealPageScriptResponse.text();
   assert.match(dealPageScript, /data\.pilotDeals\.find\(item => item\.id === dealId\)/);
-  assert.match(dealPageScript, /Restricted diligence files are not displayed here/);
+  assert.match(dealPageScript, /RMRDCPilotMedia/);
+  assert.match(dealPageScript, /restricted to RMRDC administrators and editors/);
+  assert.match(dealPageScript, /href="\/admin\/pilot-data-room\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}"/);
   assert.match(dealPageScript, /Investor data room/);
+  assert.match(dealPageScript, /id="investor-data-room"/);
+  const bookPageResponse = await fetch(new URL('/pilot-book.html?deal=kaolin-01', baseUrl));
+  assert.equal(bookPageResponse.status, 200);
+  const bookPage = await bookPageResponse.text();
+  assert.match(bookPage, /id="pilotBookStage"/);
+  assert.match(bookPage, /css\/pilot-book\.css/);
+  assert.match(bookPage, /js\/pilot-book\.js/);
+  const bookScriptResponse = await fetch(new URL('/js/pilot-book.js', baseUrl));
+  assert.equal(bookScriptResponse.status, 200);
+  const bookScript = await bookScriptResponse.text();
+  assert.match(bookScript, /page-flip@2\.0\.7/);
+  assert.match(bookScript, /pilot-book-data-link/);
+  assert.match(bookScript, /\/admin\/pilot-data-room\.html\?deal=\$\{encodeURIComponent\(deal\.id\)\}/);
+  assert.match(bookScript, /is-reading-mode/);
+  assert.match(bookScript, /stageBounds\.width\s*\/\s*2/);
+  assert.match(bookScript, /is-single-page-mode/);
+  assert.match(bookScript, /window\.addEventListener\("resize"/);
+  assert.match(bookScript, /pageFlip\.turnToPage\(destinationPage\)/);
+  const bookStylesResponse = await fetch(new URL('/css/pilot-book.css', baseUrl));
+  assert.equal(bookStylesResponse.status, 200);
+  const bookStyles = await bookStylesResponse.text();
+  assert.match(bookStyles, /\.pilot-book-main\s*\{[^}]*height:\s*calc\(100svh - 68px\)/);
+  assert.match(bookStyles, /\.pilot-book-shell\s*\{[^}]*flex:\s*1 1 auto/);
+  assert.match(bookStyles, /\.pilot-book-stage\s*\{[^}]*width:\s*100%/);
+  const dataRoomPageResponse = await fetch(new URL('/admin/pilot-data-room.html', baseUrl));
+  assert.equal(dataRoomPageResponse.status, 200);
+  const dataRoomPage = await dataRoomPageResponse.text();
+  assert.match(dataRoomPage, /no sign-in required/i);
+  assert.match(dataRoomPage, /data-room-notice/);
+  assert.match(dataRoomPage, /Confidential investor documents remain restricted/);
+  assert.doesNotMatch(dataRoomPage, /platform-auth\.js|supabase-client\.js/);
+  const dataRoomStylesResponse = await fetch(new URL('/css/pilot-data-room.css', baseUrl));
+  assert.equal(dataRoomStylesResponse.status, 200);
+  const dataRoomStyles = await dataRoomStylesResponse.text();
+  assert.match(dataRoomStyles, /\.pilot-room-body\s*\{[^}]*overflow-y:\s*auto/);
+  assert.match(dataRoomStyles, /\.pilot-room-shell \.pilot-book-stage\s*\{[^}]*min-height:\s*320px/);
+  assert.match(dataRoomStyles, /\.pilot-room-page \.pilot-room-chart-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2/);
+  assert.match(dataRoomStyles, /\.pilot-room-page \.pilot-room-access-button\s*\{/);
+  assert.match(dataRoomStyles, /\.pilot-room-page \.pilot-room-ngsa-map,/);
+  const dataRoomScriptResponse = await fetch(new URL('/js/pilot-data-room.js', baseUrl));
+  assert.equal(dataRoomScriptResponse.status, 200);
+  assert.doesNotMatch(await dataRoomScriptResponse.text(), /guardPage|RMRDCAuth/);
   const publicHero = fs.readFileSync(path.join(root, 'public', 'js', 'landing-hero.js'), 'utf8');
   assert.match(publicHero, /portal:'Raw Material Profiles'[^}]+href:'raw-materials\/index\.html'/);
   const publicPilotScript = fs.readFileSync(path.join(root, 'public', 'js', 'pilot-plants.js'), 'utf8');
@@ -1569,6 +1706,15 @@ test('unknown routes return 404', async () => {
   assert.equal(response.status, 404);
 });
 
+test('raw-material trade API rejects invalid HS codes and reporting years', async () => {
+  const badCode = await fetch(new URL('/api/raw-materials/trade?hs_code=25abc00&year=2023', baseUrl));
+  assert.equal(badCode.status, 400);
+  assert.match((await badCode.json()).error, /2–6 digit HS commodity code/);
+  const badYear = await fetch(new URL('/api/raw-materials/trade?hs_code=250700&year=not-a-year', baseUrl));
+  assert.equal(badYear.status, 400);
+  assert.match((await badYear.json()).error, /complete reporting year/);
+});
+
 test('hybrid recommender stores private embeddings and blends all three match signals', () => {
   assert.match(hybridRecommenderMigration, /create extension if not exists vector/i);
   assert.match(hybridRecommenderMigration, /content_embedding vector\(768\)/i);
@@ -1647,6 +1793,9 @@ test('portal recommender saves role-specific preferences and records relevant ac
     const html = fs.readFileSync(path.join(root, 'legacy-pages', page), 'utf8');
     assert.match(html, /personalized-recommendations\.js/);
   }
+  const investorPortal = fs.readFileSync(path.join(root, 'legacy-pages', 'investor-portal.html'), 'utf8');
+  assert.doesNotMatch(investorPortal, /CAS Intelligence Alerts|id="cas-alerts"|id="matches"/);
+  assert.match(hybridRecommenderScript, /Your account alerts/);
 });
 
 test('admin publication metadata lookup, summary generation, and indexing workflow are wired', () => {

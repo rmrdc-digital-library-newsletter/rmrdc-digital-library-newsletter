@@ -130,6 +130,13 @@
 @media(max-width:520px){.pilot-section-heading{flex-direction:column;align-items:stretch}.pilot-carousel-controls{align-self:flex-end;margin-top:-4px}.pilot-update-feature{min-height:430px}.pilot-update-copy{justify-content:flex-end;padding:23px}.pilot-update-copy h3{font-size:1.75rem}.pilot-update-actions{gap:8px}.pilot-update-actions .btn{padding:9px 11px;font-size:.78rem}.pilot-update-next-list{grid-template-columns:1fr}.pilot-update-preview{min-height:76px}.pilot-directory-heading .btn{align-self:flex-start}.pilot-filter-panel{grid-template-columns:1fr;padding:13px}.pilot-search-field,.pilot-filter-panel>label:nth-of-type(5){grid-column:auto}.pilot-deal-grid,.pilot-patent-grid{grid-template-columns:1fr}.pilot-patent-catalog{padding:16px}.pilot-patent-filters{grid-template-columns:1fr}.pilot-alert-sector-options{grid-template-columns:1fr}.pilot-alert-actions{flex-direction:column}.pilot-alert-actions .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.pilot-update-feature.is-entering,.pilot-update-preview.is-entering{animation:none}.pilot-update-dots button,.pilot-update-preview,.pilot-deal-card,.pilot-view-deal span{transition:none}.pilot-update-preview:hover,.pilot-deal-card:hover{transform:none}}
 
+.pilot-image-note{position:absolute;z-index:2;right:9px;bottom:9px;max-width:82%;padding:5px 8px;border:1px solid rgba(255,255,255,.55);border-radius:7px;background:rgba(9,35,22,.84);color:#fff;font-size:.62rem;line-height:1.35}
+.pilot-deal-hero-media .pilot-image-note{right:12px;bottom:12px}
+.pilot-card-actions{display:grid;gap:12px}
+.pilot-open-book{justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid #0f5a2d;border-radius:8px;background:#0f5a2d;color:#fff;font:inherit;font-size:.82rem;font-weight:750;text-decoration:none;transition:background .18s ease,transform .18s ease}
+.pilot-open-book:hover,.pilot-open-book:focus-visible{background:#084523;color:#fff;transform:translateY(-1px)}
+.pilot-open-book:focus-visible{outline:3px solid #c9a227;outline-offset:3px}
+
 .knowledge-base-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
 .knowledge-base-kpi{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;border:1px solid #dce7de;border-radius:12px;background:#f7faf7;color:#0f5a2d}
 .knowledge-base-kpi>svg{width:25px;height:25px;flex:none}

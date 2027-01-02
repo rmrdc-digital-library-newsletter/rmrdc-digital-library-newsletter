@@ -1,0 +1,636 @@
+.pilot-room-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pilot-room-main {
+  height: auto;
+  min-height: calc(100svh - 68px);
+  gap: 7px;
+}
+
+.pilot-room-main .pilot-book-heading {
+  min-height: 60px;
+}
+
+.pilot-room-select-label {
+  display: grid;
+  min-width: min(250px, 42vw);
+  gap: 4px;
+  color: #647568;
+  font-size: .65rem;
+  font-weight: 700;
+}
+
+.pilot-room-select-label select {
+  min-height: 38px;
+  padding: 7px 30px 7px 10px;
+  border: 1px solid #cbd6ca;
+  border-radius: 6px;
+  background: #fff;
+  color: #203c2c;
+  font: inherit;
+}
+
+.pilot-room-lock-notice {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid #d5cda9;
+  border-radius: 6px;
+  background: #f7f3e7;
+  color: #5e512e;
+  font-size: .72rem;
+  font-weight: 650;
+}
+
+.pilot-room-shell {
+  min-height: 460px;
+  flex: 1 0 460px;
+  gap: 8px;
+}
+
+.pilot-room-shell .pilot-book-stage {
+  min-height: 320px;
+}
+
+.pilot-room-chapters {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 5px;
+  scrollbar-width: thin;
+}
+
+.pilot-room-chapters button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 5px;
+  background: transparent;
+  color: #f4f3e9;
+  font: 650 .67rem Inter, sans-serif;
+  cursor: pointer;
+}
+
+.pilot-room-chapters button[aria-current="page"] {
+  border-color: #d3bb7b;
+  background: #f5f0e2;
+  color: #20452f;
+}
+
+.pilot-room-chapters button.is-in-spread {
+  border-color: rgba(211, 187, 123, .75);
+}
+
+.pilot-room-page .pilot-room-demo-badge {
+  display: inline-flex;
+  padding: 5px 8px;
+  border: 1px solid #d5cda9;
+  border-radius: 4px;
+  background: #f7f3e7;
+  color: #66552b;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.pilot-room-page .pilot-room-demo-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.pilot-room-page .pilot-room-demo-heading h2 {
+  margin: 8px 0;
+}
+
+.pilot-room-page .pilot-room-demo-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pilot-room-page .pilot-room-demo-metrics span {
+  padding: 8px;
+  border: 1px solid #e1e7de;
+  border-radius: 5px;
+  background: #f7f8f3;
+  color: #647568;
+  font-size: .62rem;
+}
+
+.pilot-room-page .pilot-room-demo-metrics strong {
+  display: block;
+  margin-top: 4px;
+  color: #203c2c;
+  font-size: .7rem;
+}
+
+.pilot-room-page .pilot-room-business-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pilot-room-page .pilot-room-business-grid .pilot-room-fact {
+  padding: 9px 10px;
+}
+
+.pilot-room-page .pilot-room-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.pilot-room-page .pilot-room-chart-card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e1e7de;
+  border-radius: 6px;
+  background: #fbfcf9;
+}
+
+.pilot-room-page .pilot-room-chart-card > strong {
+  display: block;
+  color: #294b35;
+  font-size: .7rem;
+}
+
+.pilot-room-page .pilot-room-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  margin-top: 7px;
+}
+
+.pilot-room-page .pilot-room-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.pilot-room-page .pilot-room-flow span,
+.pilot-room-page .pilot-room-process > div {
+  padding: 8px 10px;
+  border: 1px solid #dce5dc;
+  border-radius: 5px;
+  background: #f5f8f3;
+  color: #294b35;
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.pilot-room-page .pilot-room-flow b {
+  color: #9a8144;
+  font-size: .8rem;
+}
+
+.pilot-room-page .pilot-room-process {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.pilot-room-page .pilot-room-process > div span,
+.pilot-room-page .pilot-room-process > div strong {
+  display: block;
+}
+
+.pilot-room-page .pilot-room-process > div span {
+  color: #927a40;
+  font-size: .6rem;
+}
+
+.pilot-room-page .pilot-room-process > div strong {
+  margin-top: 4px;
+  font-size: .68rem;
+}
+
+.pilot-room-page .pilot-room-map-layout {
+  display: grid;
+  grid-template-columns: minmax(160px, .9fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.pilot-room-page .pilot-room-map {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+}
+
+.pilot-room-page .pilot-room-map-legend {
+  display: grid;
+  gap: 7px;
+  color: #53665a;
+  font-size: .68rem;
+}
+
+.pilot-room-page .pilot-room-map-legend strong {
+  color: #294b35;
+}
+
+.pilot-room-page .pilot-room-map-legend p {
+  margin: 0;
+  font-size: .65rem;
+}
+
+.pilot-room-page .pilot-room-supply-chain {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 18px 0;
+}
+
+.pilot-room-page .pilot-room-supply-chain > div {
+  min-width: 0;
+  padding: 8px;
+  border-top: 3px solid #b89a50;
+  background: #f5f8f3;
+}
+
+.pilot-room-page .pilot-room-supply-chain span,
+.pilot-room-page .pilot-room-supply-chain strong,
+.pilot-room-page .pilot-room-supply-chain small {
+  display: block;
+}
+
+.pilot-room-page .pilot-room-supply-chain span {
+  color: #927a40;
+  font-size: .58rem;
+}
+
+.pilot-room-page .pilot-room-supply-chain strong {
+  margin: 6px 0;
+  color: #294b35;
+  font-size: .65rem;
+}
+
+.pilot-room-page .pilot-room-supply-chain small {
+  color: #69796d;
+  font-size: .58rem;
+}
+
+.pilot-room-page .pilot-room-readiness {
+  display: grid;
+  gap: 0;
+  margin: 14px 0;
+}
+
+.pilot-room-page .pilot-room-readiness > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px solid #e1e7de;
+  color: #53665a;
+  font-size: .72rem;
+}
+
+.pilot-room-page .pilot-room-readiness strong {
+  color: #876f37;
+}
+
+.pilot-room-page .pilot-room-transaction-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pilot-room-page .pilot-room-transaction-steps span {
+  padding: 10px;
+  border-left: 3px solid #b89a50;
+  background: #f5f8f3;
+  color: #294b35;
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.pilot-room-page .pilot-room-fact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.pilot-room-page .pilot-room-fact {
+  padding: 12px;
+  border: 1px solid #e1e7de;
+  border-radius: 6px;
+  background: #f7f8f3;
+}
+
+.pilot-room-page .pilot-room-fact span,
+.pilot-room-page .pilot-room-fact strong {
+  display: block;
+}
+
+.pilot-room-page .pilot-room-fact span {
+  color: #647568;
+  font-size: .65rem;
+  font-weight: 650;
+}
+
+.pilot-room-page .pilot-room-fact strong {
+  margin-top: 5px;
+  color: #203c2c;
+  font-size: .86rem;
+  line-height: 1.4;
+}
+
+.pilot-room-page .pilot-room-missing {
+  padding: 11px 13px;
+  border-left: 3px solid #b89a50;
+  background: #f8f5eb;
+  color: #5c5a4f;
+  font-size: .76rem;
+  line-height: 1.55;
+}
+
+.pilot-room-page .pilot-room-page-number {
+  position: absolute;
+  right: 28px;
+  bottom: 20px;
+  color: #7a837b;
+  font-size: .65rem;
+}
+
+.pilot-room-page .pilot-room-cover-image {
+  width: 100%;
+  max-height: 38%;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e8eee7;
+}
+
+.pilot-room-page .pilot-room-cover-image img {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+}
+
+.pilot-room-page .pilot-room-cover-image figcaption {
+  padding: 5px 8px;
+  color: #68766b;
+  font-size: .62rem;
+}
+
+.pilot-room-page .pilot-room-document-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e4e6df;
+  color: #425849;
+  font-size: .75rem;
+}
+
+.pilot-room-page .pilot-room-document-status strong {
+  color: #876f37;
+}
+
+.pilot-room-page .pilot-room-evidence-list {
+  margin: 12px 0;
+  padding: 0;
+  border-top: 1px solid #e4e6df;
+}
+
+.pilot-room-page .pilot-room-access-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #d5cda9;
+  border-radius: 7px;
+  background: #f7f5ec;
+}
+
+.pilot-room-page .pilot-room-access-badge {
+  justify-self: start;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: #e8dfc3;
+  color: #66552b;
+  font-size: .62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pilot-room-page .pilot-room-access-card h3,
+.pilot-room-page .pilot-room-access-card p {
+  margin: 0;
+}
+
+.pilot-room-page .pilot-room-access-card h3 {
+  color: #203c2c;
+  font-size: .92rem;
+}
+
+.pilot-room-page .pilot-room-access-card p,
+.pilot-room-page .pilot-room-access-card small {
+  color: #53665a;
+  font-size: .68rem;
+  line-height: 1.5;
+}
+
+.pilot-room-page .pilot-room-access-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border-radius: 5px;
+  background: #0f5a2d;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pilot-room-page .pilot-room-access-button:hover,
+.pilot-room-page .pilot-room-access-button:focus-visible {
+  background: #084523;
+}
+
+.pilot-room-page .pilot-room-ngsa-map,
+.pilot-room-page .pilot-room-trade-panel {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #dce5dc;
+  border-radius: 6px;
+  background: #f7f9f5;
+}
+
+.pilot-room-page .pilot-room-ngsa-map h3,
+.pilot-room-page .pilot-room-trade-panel h3 {
+  margin: 0 0 6px;
+  color: #294b35;
+  font-size: .78rem;
+}
+
+.pilot-room-page .pilot-room-ngsa-map > p,
+.pilot-room-page .pilot-room-trade-panel > p {
+  margin: 0 0 9px;
+  color: #53665a;
+  font-size: .64rem;
+  line-height: 1.5;
+}
+
+.pilot-room-page .pilot-room-ngsa-map > a,
+.pilot-room-page .pilot-room-trade-panel > a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #0f5a2d;
+  font-size: .65rem;
+  font-weight: 750;
+  text-decoration: underline;
+}
+
+.pilot-room-page .pilot-room-ngsa-map details {
+  margin-top: 10px;
+  color: #294b35;
+  font-size: .66rem;
+}
+
+.pilot-room-page .pilot-room-ngsa-map details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pilot-room-page .pilot-room-ngsa-map details a {
+  padding: 5px 8px;
+  border: 1px solid #dce5dc;
+  border-radius: 4px;
+  background: #fff;
+  color: #0f5a2d;
+  font-size: .62rem;
+}
+
+.pilot-room-page .pilot-room-trade-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.pilot-room-page .pilot-room-trade-controls label {
+  display: grid;
+  min-width: 120px;
+  gap: 4px;
+  color: #647568;
+  font-size: .63rem;
+  font-weight: 700;
+}
+
+.pilot-room-page .pilot-room-trade-controls select,
+.pilot-room-page .pilot-room-trade-controls button {
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #cbd6ca;
+  border-radius: 5px;
+  background: #fff;
+  color: #203c2c;
+  font: inherit;
+}
+
+.pilot-room-page .pilot-room-trade-controls button {
+  background: #0f5a2d;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pilot-room-page .pilot-room-trade-controls button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.pilot-room-page .pilot-room-trade-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pilot-room-page .pilot-room-trade-metrics article {
+  display: grid;
+  gap: 4px;
+  padding: 9px;
+  border: 1px solid #dce5dc;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.pilot-room-page .pilot-room-trade-metrics span,
+.pilot-room-page .pilot-room-trade-metrics small {
+  color: #647568;
+  font-size: .62rem;
+}
+
+.pilot-room-page .pilot-room-trade-metrics strong {
+  color: #203c2c;
+  font-size: .86rem;
+}
+
+.pilot-room-page .pilot-room-trade-source {
+  margin-top: 10px !important;
+}
+
+@media (max-width: 700px) {
+  .pilot-room-main {
+    height: auto;
+    min-height: calc(100svh - 58px);
+    padding: 9px 10px;
+  }
+
+  .pilot-room-shell {
+    min-height: 430px;
+    flex-basis: 430px;
+  }
+
+  .pilot-room-shell .pilot-book-stage {
+    min-height: 290px;
+  }
+
+  .pilot-room-main .pilot-book-heading {
+    align-items: flex-start;
+  }
+
+  .pilot-room-select-label {
+    min-width: 135px;
+  }
+
+  .pilot-room-page .pilot-room-fact-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .pilot-room-page .pilot-room-demo-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pilot-room-page .pilot-room-chart-grid,
+  .pilot-room-page .pilot-room-map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pilot-room-page .pilot-room-process,
+  .pilot-room-page .pilot-room-supply-chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

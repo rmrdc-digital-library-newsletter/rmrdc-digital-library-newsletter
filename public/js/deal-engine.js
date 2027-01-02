@@ -2,7 +2,6 @@
   const state = { deals: [], activeDeal: null };
 
   const money = value => "₦" + Number(value || 0).toLocaleString("en-NG");
-  const gap = value => "₦" + (Number(value || 0) / 1000000000).toFixed(1) + "B/yr";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 
   function LeanCanvasGrid(deal) {
@@ -32,9 +31,9 @@
           <div class="deal-card-body">
             <div class="deal-tags"><span>TRL ${deal.trlLevel}</span><span>${esc(deal.technicalSpecs?.ipStatus || "IP Status Pending")}</span></div>
             <h3>${esc(deal.title)}</h3>
-          <p class="deal-gap"><small>NISSRAMP import gap</small><strong>${gap(deal.marketMacro.annualImportGapNgn)}</strong></p>
+          <p class="deal-gap"><small>Raw material</small><strong>${esc(deal.marketMacro.materialName)}</strong></p>
           <div class="deal-finance"><div><small>Pilot CapEx needed</small><strong>${money(deal.financials.pilotCapexNgn)}</strong></div></div>
-          <div class="deal-card-actions"><button type="button" class="deal-open" data-open-pitch="${esc(deal.id)}">Open Pitch Book</button><button type="button" class="deal-open" data-open-deal="${esc(deal.id)}">Request Data Room (NDA)</button></div>
+          <div class="deal-card-actions"><button type="button" class="deal-open" disabled aria-disabled="true">Pitch Book currently closed</button><button type="button" class="deal-open" disabled aria-disabled="true">Data Room currently closed</button></div>
           </div>
         </article>`).join("");
     });
@@ -46,8 +45,8 @@
         <article><span>Material</span><h4>${esc(deal.marketMacro.materialName)}</h4></article>
         <article><span>Purity / grade</span><h4>${esc(deal.technicalSpecs.purityOrGrade)}</h4></article>
         <article><span>Daily feedstock capacity</span><h4>${esc(deal.technicalSpecs.feedstockCapacityPerDay)}</h4></article>
-        <article><span>Verified deposit states</span><h4>${esc(deal.marketMacro.depositStates.join(", "))}</h4></article>
-        <article><span>NISSRAMP HS context</span><h4>HS ${esc(deal.hsCode)} • ${esc(deal.marketMacro.benchmarkPrice)}</h4></article>
+        <article><span>NGSA resource maps</span><h4><a href="https://ngsa.gov.ng/geological-maps/" target="_blank" rel="noopener noreferrer">View official maps</a></h4></article>
+        <article><span>UN Comtrade HS code</span><h4>HS ${esc(String(deal.hsCode).replace(/\./g, ""))}</h4></article>
         <article><span>IP status</span><h4>${esc(deal.technicalSpecs.ipStatus)}</h4></article>
       </div>`;
     if (tab === "fabrication") return `
@@ -58,14 +57,13 @@
       </div>`;
     if (tab === "vault") return `
       <div class="vault-layout">
-        <div class="vault-docs"><p class="detail-kicker">NDA-gated due diligence vault</p>${deal.technicalSpecs.dueDiligenceDocs.map(doc => `<div><span class="lock-icon">⌑</span><strong>${esc(doc)}</strong><button type="button" data-request-nda="${esc(doc)}">Request NDA Access</button></div>`).join("")}</div>
-        <aside class="deal-actions"><p class="detail-kicker">Investor actions</p><button type="button" id="tripartiteCall">Schedule Tripartite Call</button><button type="button" id="coInvestment">Express Co-Investment Interest</button></aside>
+        <div class="vault-docs"><p class="detail-kicker">Restricted due diligence vault</p><p>Investor access is currently disabled. RMRDC staff can preview the categorized pilot records from Staff Admin.</p></div>
       </div>`;
     return `<div class="deal-kpis">
       <article><small>Pilot CapEx</small><strong>${money(deal.financials.pilotCapexNgn)}</strong></article>
       <article><small>Target Margin</small><strong>${deal.financials.projectedGrossMarginPercent}%</strong></article>
       <article><small>Payback Period</small><strong>${deal.financials.estimatedPaybackMonths} months</strong></article>
-      <article><small>NISSRAMP Import Gap</small><strong>${gap(deal.marketMacro.annualImportGapNgn)}</strong></article>
+      <article><small>Raw material</small><strong>${esc(deal.marketMacro.materialName)}</strong></article>
     </div>${LeanCanvasGrid(deal)}`;
   }
 
@@ -152,8 +150,8 @@
         <section class="pitch-page"><small>02 • Raw Material Case</small><h3>${esc(deal.marketMacro.materialName)}</h3><p>Verified deposit access and benchmark market context support the pilot scale-up case.</p><div class="pitch-evidence-strip"><img src="${esc(deal.media?.gallery_photos?.[0] || "/images/pilot-plants/fallback.svg")}" alt="${esc(deal.title)} pilot assembly" loading="lazy"/><img src="${esc(deal.media?.gallery_photos?.[1] || "/images/pilot-plants/fallback.svg")}" alt="${esc(deal.title)} processed output" loading="lazy"/><img src="${esc(deal.media?.gallery_photos?.[2] || "/images/pilot-plants/fallback.svg")}" alt="${esc(deal.title)} laboratory evidence" loading="lazy"/></div></section>
         <section class="pitch-page"><small>03 • Pilot Proof</small><h3>Validated pilot pathway</h3><dl><div><dt>Daily feedstock</dt><dd>${esc(deal.technicalSpecs.feedstockCapacityPerDay)}</dd></div><div><dt>Product grade</dt><dd>${esc(deal.technicalSpecs.purityOrGrade)}</dd></div><div><dt>Build timeline</dt><dd>${deal.fabrication.buildTimelineWeeks} weeks</dd></div></dl></section>
         <section class="pitch-page"><small>04 • Unit Economics</small><h3>Operating assumptions</h3><dl><div><dt>Pilot CapEx</dt><dd>${money(deal.financials.pilotCapexNgn)}</dd></div><div><dt>Gross margin</dt><dd>${deal.financials.projectedGrossMarginPercent}%</dd></div><div><dt>Payback</dt><dd>${deal.financials.estimatedPaybackMonths} months</dd></div></dl></section>
-        <section class="pitch-page"><small>05 • Scale-Up</small><h3>Commercial pathway</h3><p>${esc(deal.leanCanvas.revenueStreams)}</p><p>${esc(deal.leanCanvas.costStructure)}</p><button type="button" class="pitch-site-visit" data-site-visit="${esc(deal.id)}">Request Abuja / site visit</button></section>
-        <section class="pitch-page pitch-last"><small>06 • Deal Terms</small><h3>${esc(deal.status)}</h3><p>Engage RMRDC through a verified NDA, pilot validation review and authorized diligence process.</p><button type="button" class="pitch-nda" data-open-nda="${esc(deal.id)}">Request NDA &amp; Data Room</button></section>
+        <section class="pitch-page"><small>05 • Scale-Up</small><h3>Commercial pathway</h3><p>${esc(deal.leanCanvas.revenueStreams)}</p><p>${esc(deal.leanCanvas.costStructure)}</p><p>Site visits are not currently available to investor accounts.</p></section>
+        <section class="pitch-page pitch-last"><small>06 • Data Room Access</small><h3>Currently closed</h3><p>Investor access remains disabled pending RMRDC review. No NDA documents can be requested or downloaded at this time.</p></section>
       </div>
       <div class="pilot-pitch-controls"><button type="button" id="pitchPrev">Previous</button><span id="pitchStatus">Page 1</span><button type="button" id="pitchNext">Next</button></div>
     </div>`;
@@ -233,9 +231,6 @@
   }
 
   function openDealRoom(dealId) {
-    const deal = state.deals.find(item => item.id === dealId);
-    if (!deal) return;
-    state.activeDeal = deal;
     let modal = document.getElementById("dealRoomModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -246,23 +241,12 @@
       document.body.appendChild(modal);
     }
     modal.innerHTML = `<div class="deal-room-dialog">
-      <div class="deal-room-header"><div><span class="detail-kicker">Investor Deal Room • ${esc(deal.status)}</span><h2>${esc(deal.title)}</h2></div><button type="button" class="deal-room-close" aria-label="Close deal room">×</button></div>
-      <nav class="deal-room-tabs" aria-label="Deal room sections">
-        <button type="button" class="active" data-tab="summary">Executive Summary</button>
-        <button type="button" data-tab="technical">Technical &amp; Market</button>
-        <button type="button" data-tab="fabrication">Pilot Plant &amp; Quote</button>
-        <button type="button" data-tab="vault">Due Diligence Vault</button>
-      </nav>
-      <div class="deal-room-body" id="dealRoomBody">${tabContent(deal, "summary")}</div>
+      <div class="deal-room-header"><div><span class="detail-kicker">RMRDC Investor Data Room</span><h2>Access currently closed</h2></div><button type="button" class="deal-room-close" aria-label="Close data room notice">×</button></div>
+      <div class="deal-room-body"><p>Investor access is disabled pending RMRDC review. Admin/editor preview is available from Staff Admin.</p></div>
     </div>`;
     modal.classList.add("open");
     modal.querySelector(".deal-room-close").onclick = closeDealRoom;
     modal.onclick = event => { if (event.target === modal) closeDealRoom(); };
-    modal.querySelectorAll("[data-tab]").forEach(button => button.onclick = () => {
-      modal.querySelectorAll("[data-tab]").forEach(tab => tab.classList.remove("active"));
-      button.classList.add("active");
-      modal.querySelector("#dealRoomBody").innerHTML = tabContent(deal, button.dataset.tab);
-    });
   }
 
   function closeDealRoom() { document.getElementById("dealRoomModal")?.classList.remove("open"); }

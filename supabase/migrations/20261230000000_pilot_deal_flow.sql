@@ -380,7 +380,7 @@ begin
           else excluded.channel_status
         end,
         created_at = now();
-  end;
+  end if;
   return new;
 end;
 $$;

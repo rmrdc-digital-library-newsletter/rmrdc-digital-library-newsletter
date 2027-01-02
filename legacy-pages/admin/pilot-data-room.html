@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>RMRDC | Pilot Data Room Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/pilot-book.css">
+  <link rel="stylesheet" href="/css/pilot-data-room.css">
+</head>
+<body class="pilot-book-body pilot-room-body">
+  <header class="pilot-book-topbar">
+    <a class="pilot-book-brand" href="/" aria-label="Return to RMRDC home">
+      <img src="/assets/rmrdc-logo.png" alt="">
+      <span>RMRDC <small>Pilot Data Room Preview</small></span>
+    </a>
+    <a class="pilot-book-back" href="/#pilot-directory">All opportunities</a>
+  </header>
+  <main class="pilot-book-main pilot-room-main">
+    <div class="pilot-book-heading">
+      <div>
+        <p class="pilot-book-eyebrow">Preview access · no sign-in required</p>
+        <h1 data-room-title>RMRDC Pilot Data Room</h1>
+        <p data-room-summary>Structured diligence chapters from the existing pilot record. Unavailable evidence is clearly identified.</p>
+      </div>
+      <label class="pilot-room-select-label" for="pilotRoomDeal">Opportunity
+        <select id="pilotRoomDeal" aria-label="Choose pilot opportunity"></select>
+      </label>
+    </div>
+    <p class="pilot-book-status" data-room-status role="status" aria-live="polite">Loading pilot preview…</p>
+    <div class="pilot-room-lock-notice" data-room-notice role="note">Confidential investor documents remain restricted.</div>
+    <section class="pilot-book-shell pilot-room-shell" aria-label="Categorized diligence flipbook">
+      <div class="pilot-room-chapters" id="pilotRoomChapters" aria-label="Data room chapters"></div>
+      <div class="pilot-book-stage" id="pilotRoomStage"></div>
+      <nav class="pilot-book-controls" aria-label="Data room pages">
+        <button type="button" data-room-prev disabled>Previous</button>
+        <span data-room-position>Preparing preview…</span>
+        <button type="button" data-room-next disabled>Next</button>
+      </nav>
+    </section>
+    <p class="pilot-book-help">The demo profile is illustrative. Real pilot records show only available source data; missing evidence is identified.</p>
+  </main>
+  <script src="/js/pilot-media.js"></script>
+  <script src="/js/pilot-data-room.js"></script>
+</body>
+</html>

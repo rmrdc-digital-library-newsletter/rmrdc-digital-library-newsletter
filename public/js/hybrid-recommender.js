@@ -157,7 +157,7 @@
         <a href="technology-opportunity.html?id=${encodeURIComponent(item.id)}" data-technology-id="${escapeHtml(item.id)}" data-recommender-event="view">View technology</a>
       </article>`).join("");
 
-    feed.innerHTML = `${notices ? `<div class="hybrid-notifications"><h4>New matches</h4>${notices}</div>` : ""}
+    feed.innerHTML = `${notices ? `<div class="hybrid-notifications"><h4>Your account alerts</h4>${notices}</div>` : ""}
       <div class="hybrid-technology-grid">${cards}</div>
       ${!cards ? '<p class="hybrid-muted">No approved technologies match these preferences yet.</p>' : ""}`;
 

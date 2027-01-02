@@ -1,12 +1,6 @@
 .investor-preview-note{display:flex;align-items:flex-start;gap:10px;margin:8px 0 18px;padding:12px 14px;border:1px solid #e8ddb9;border-left:4px solid #c69327;border-radius:10px;background:#fffaf0;color:#685323;font-size:12px;line-height:1.5}
 .investor-preview-note strong{white-space:nowrap;color:#553f13}
-.nissramp-source-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-.nissramp-source-badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#e8f4ec;color:#176443;font-size:10px;font-weight:700}
-.nissramp-source-note{color:#697a71;font-size:11px;line-height:1.5}
-.nissramp-results .nissramp-dependency-chart{grid-column:span 2;margin:0;padding:13px;border:1px solid #e2eae6;border-radius:10px;background:#fff}
-.nissramp-dependency-chart progress{display:block;width:100%;height:10px;margin:10px 0 5px;accent-color:#087244}
-.nissramp-dependency-chart figcaption{color:#64756c;font-size:11px;line-height:1.45}
 .investor-lean-canvas-status{display:block;flex-basis:100%;color:#748279;font-size:10px;line-height:1.4}
 #investorLeanCanvasLink[hidden]{display:none}
 .opportunity-preview-note{margin:0 0 14px;padding:9px 12px;border-radius:8px;background:#fff8e9;color:#755817;font-size:11px;line-height:1.5}
-@media(max-width:800px){.investor-preview-note{flex-direction:column;gap:2px}.nissramp-results .nissramp-dependency-chart{grid-column:span 2}}
+@media(max-width:800px){.investor-preview-note{flex-direction:column;gap:2px}}

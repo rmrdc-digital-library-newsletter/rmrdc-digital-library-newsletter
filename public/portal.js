@@ -41,6 +41,33 @@ async function openOpportunity(title){
  const actions=modal.querySelectorAll('.decision-actions button');actions.forEach(btn=>{if(btn.textContent.includes('Start Engagement'))btn.onclick=async()=>{if(!subscribed){window.RMRDCWorkflow?.showSubscribe();return}try{let oid=null;if(window.db){const r=await db.from('technology_opportunities').select('id').eq('title',title).maybeSingle();oid=r.data?.id||null;}await window.RTIEngagement.submitInvestorRequest('engagement',oid,'Start RMRDC-facilitated engagement for '+title,['researcher','fabricator/engineer','RMRDC representative']);window.RTIEngagement.toast('Engagement request submitted to RMRDC.')}catch(e){alert(e.message)}}});
 }
 function closeOpportunity(){document.getElementById('opportunityModal')?.classList.add('hidden')}
+function openInvestorOpportunityBook(button,row){
+ const title=row.querySelector('.tech-title')?.textContent.trim()||button.dataset.openTitle||'';
+ if(!title){console.error('Investor opportunity brief cannot be opened because its title is missing.');return}
+ const cell=index=>row.cells[index]?.textContent.trim()||'Not listed';
+ const params=new URLSearchParams({
+  technology:title,
+  sector:row.querySelector('.tech-sub')?.textContent.trim()||row.dataset.sectors||'Not listed',
+  material:cell(1),
+  trl:cell(2),
+  ip:cell(3),
+  access:cell(4),
+  market:cell(5),
+  match:cell(6)
+ });
+ window.location.assign(`/pilot-book.html?${params.toString()}`);
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('#opportunityRows [data-open-title], #opportunityRows [data-open-asset]');
+ if(!button)return;
+ const row=button.closest('tr');
+ if(!row){console.error('Investor opportunity brief cannot be opened because its catalogue row is missing.');return}
+ event.preventDefault();
+ openInvestorOpportunityBook(button,row);
+});
+document.querySelectorAll('#opportunityRows [data-open-title], #opportunityRows [data-open-asset]').forEach(button=>{
+ if(button.textContent.trim().toLowerCase()==='view')button.textContent='View full';
+});
 function filterTechs(){const q=(document.getElementById('techSearch')?.value||'').toLowerCase();const status=document.getElementById('techStatus')?.value||'';document.querySelectorAll('#techRows tr').forEach(r=>{const okText=r.innerText.toLowerCase().includes(q),okStatus=!status||r.dataset.status===status;r.style.display=okText&&okStatus?'':'none'})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeResearchModal();closeInvestorRequest();closeOpportunity()}})
 document.addEventListener('click',e=>{if(e.target.classList.contains('modal-backdrop'))e.target.classList.add('hidden')})
